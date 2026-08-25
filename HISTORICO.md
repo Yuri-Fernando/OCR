@@ -30,6 +30,10 @@ Ver também: [`ROADMAP.md`](ROADMAP.md) (o que falta / o que foi descartado e po
   (CTranslate2) em `scripts/extrator_audio.py` e no notebook `Extrator_Audio_Profissional.ipynb`
   (células de transcrição sequencial e paralela) — mesma interface de saída (.txt/.srt/.vtt/.xlsx),
   ganho de ~3–10x reportado nas anotações.
+- **fix:** corrigido de passagem um bug de sintaxe pré-existente em
+  `scripts/extrator_audio.py` (`configurar_ffmpeg_local()` tinha barras invertidas literais antes
+  de aspas — `\"ffmpeg_bin\"` em vez de `"ffmpeg_bin"` — que já quebravam o script com
+  `SyntaxError` antes desta sessão).
 
 ---
 
