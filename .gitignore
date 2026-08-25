@@ -19,3 +19,15 @@ venv.bak/
 
 # Project specific
 # (we will keep the installer, poppler binary and tessdata as requested by the user's workflow)
+
+# Configuração local do Claude Code (específica da máquina/usuário)
+.claude/
+
+# Dados pessoais / de terceiros — nunca versionar
+Pessoas/
+
+# Saídas processadas (áudio pessoal, transcrições, relatórios gerados) — outputs, não código
+tessdata (processados)/
+saida_transcricao/
+ocr4_output/
+ocr5_output/

@@ -1,0 +1,108 @@
+Boa pergunta de arquitetura. Deixa eu explicar a teoria:
+
+Por que não dá pra acelerar um único arquivo
+O Whisper usa um transformer (encoder + decoder). Cada chunk de 30 segundos de áudio passa por todas as camadas do modelo sequencialmente — uma depende da anterior. É fisicamente impossível paralelizar isso dentro de um único arquivo. Você já está no limite físico da GPU para um processo só.
+
+O que uma central cognitiva real faz
+O segredo não é processar um arquivo mais rápido, é processar muitos ao mesmo tempo em paralelo:
+
+
+Arquivo 1 ──► Worker GPU 1 ──► resultado
+Arquivo 2 ──► Worker GPU 1 ──► resultado   ← mesma GPU, chunks paralelos
+Arquivo 3 ──► Worker GPU 2 ──► resultado   ← segunda GPU
+Arquivo N ──► API cloud    ──► resultado   ← infinitamente escalável
+As 3 arquiteturas reais
+1. API de nuvem — mais prático para volume alto
+
+OpenAI Whisper API: 20min de áudio → ~8 segundos, $0.006/min
+AssemblyAI, Deepgram: similares
+Processa em paralelo infinito, só paga pelo uso
+Problema: dados saem da sua máquina
+2. faster-whisper + WhisperX local com batching
+
+VAD (Voice Activity Detection) pula silêncios
+Processa múltiplos chunks em paralelo na mesma GPU
+distil-whisper (HuggingFace): modelo destilado, 6x mais rápido com mínima perda de qualidade
+Na sua 3060 Ti: tiny ~20x real-time, small ~8x, medium ~3x
+3. Fila de workers — arquitetura de produção
+
+
+[Pasta com vídeos]
+      ↓
+[Queue: Redis / Celery]
+      ↓          ↓          ↓
+[Worker 1]  [Worker 2]  [Worker 3]   ← cada um processa 1 arquivo
+      ↓          ↓          ↓
+[Banco de resultados / S3]
+Conclusão prática
+Para uma central cognitiva local com 1 GPU:
+
+Use faster-whisper + distil-whisper → ~6x mais rápido que o que você tem agora
+Use múltiplos processos paralelos — sua 3060 Ti aguenta 2–3 workers simultâneos
+3 arquivos de 20min → processados em paralelo em ~7min em vez de ~21min
+Para escala real (dezenas de horas por dia):
+
+API é inevitável. O custo é baixo e a velocidade é 100x+ maior
+Quer que eu implemente o faster-whisper + workers paralelos no notebook como prova de conceito?
+
+Sim, dá pra fazer uma arquitetura excelente numa máquina só. Com a sua 3060 Ti é completamente viável.
+
+A arquitetura local ideal
+
+┌─────────────────────────────────────────────────────┐
+│                    ENTRADA                          │
+│  Pasta monitorada / upload / API local (FastAPI)    │
+└──────────────────┬──────────────────────────────────┘
+                   ↓
+┌─────────────────────────────────────────────────────┐
+│                 FILA DE JOBS                        │
+│         Redis + RQ  (ou SQLite simples)             │
+│  [arquivo1] [arquivo2] [arquivo3] [arquivo4]...     │
+└──────┬───────────┬──────────────────────────────────┘
+       ↓           ↓
+┌──────────┐  ┌──────────┐
+│ Worker 1 │  │ Worker 2 │   ← mesma GPU, modelos diferentes
+│ GPU      │  │ GPU      │   ← faster-whisper cuida da divisão de VRAM
+│ medium   │  │ small    │
+└──────┬───┘  └──────┬───┘
+       └──────┬───────┘
+              ↓
+┌─────────────────────────────────────────────────────┐
+│                   SAÍDA                             │
+│  SQLite / JSON / pasta organizada por data          │
+│  .txt  .srt  .json  metadados                       │
+└─────────────────────────────────────────────────────┘
+Stack recomendada
+Componente	Ferramenta	Por quê
+Transcrição	faster-whisper	6x mais rápido, mesma precisão
+Fila	RQ + Redis	simples, leve, funciona local
+Workers	multiprocessing	paraleliza arquivos
+Watcher	watchdog	detecta novos arquivos na pasta
+API de controle	FastAPI	opcional, para enviar arquivos por HTTP
+Banco	SQLite	zero infra, guarda histórico e metadados
+Performance esperada na sua 3060 Ti
+Com faster-whisper + modelo medium:
+
+~3x tempo real por worker
+2 workers em paralelo → ~6x throughput real
+Arquivo de 20min → ~3–4 min processado
+Rodando 2 arquivos ao mesmo tempo → ~3–4 min para os dois
+Com modelo small:
+
+~8x tempo real
+3 workers → 24x throughput
+Arquivo de 20min → ~1.5 min
+O ponto chave
+A 3060 Ti tem 12GB de VRAM. O faster-whisper com int8 usa:
+
+tiny: ~200MB VRAM
+small: ~500MB VRAM
+medium: ~1.2GB VRAM
+Então cabe tranquilo 3–4 workers com medium ao mesmo tempo na sua GPU.
+
+Quer que eu construa isso? Posso criar um script central_cognitiva.py separado do notebook com:
+
+pasta monitorada automaticamente
+fila local
+2–3 workers paralelos com faster-whisper
+saída organizada em SQLite + arquivos
