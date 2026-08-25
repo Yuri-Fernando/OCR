@@ -8,6 +8,9 @@ Legenda: ✅ Implementado · 🔜 Backlog (não implementado, vale considerar de
 vale a pena, com justificativa) · 🚫 Fora de escopo desta rodada (existia orçamento de prioridade, mas
 o usuário limitou o alvo desta rodada a OCR5 + Áudio)
 
+Cada item ✅ vive num arquivo `_v2` novo, ao lado do original intacto (nunca sobrescrevendo) — ver
+"Convenção de versionamento" no [`README.md`](README.md).
+
 ---
 
 ## OCR5 — Document Intelligence
@@ -16,10 +19,10 @@ Fonte: `Anotações/README_OCR5.md`, `Anotações/6.md`.
 
 | # | Melhoria | Prioridade original | Status | Nota |
 |---|----------|----------------------|--------|------|
-| 1 | `from_node`/`to_node` nos conectores (associar cada linha Hough aos nós que ela liga) | ALTA | ✅ Implementado | `ReplicationManifest._nearest_node` em `scripts/gerar_ocr5_notebook.py` |
-| 2 | Ground truth manual para imagens (`ground_truth.json` + WER/CER real) | ALTA | ✅ Implementado | `GROUND_TRUTH` + `load_ground_truth()`, `Comparator.compare_all(ground_truth=...)` |
-| 3 | Filtro de falsos positivos no `NodeDetector` (aspect ratio, densidade de conteúdo, posição de borda) | MÉDIA | ✅ Implementado | 2 de 3 sinais reprovados → descarta o contorno |
-| 4 | Performance — paralelismo por página (`ThreadPoolExecutor`, EasyOCR serializado por lock) | MÉDIA | ✅ Implementado | `BacktestEngine._process_page` + `CONFIG['page_workers']` |
+| 1 | `from_node`/`to_node` nos conectores (associar cada linha Hough aos nós que ela liga) | ALTA | ✅ Implementado | `ReplicationManifest._nearest_node` em `scripts/gerar_ocr5_notebook.py` → `OCR5_DocumentIntelligence_Profissional_v2.ipynb` |
+| 2 | Ground truth manual para imagens (`ground_truth.json` + WER/CER real) | ALTA | ✅ Implementado | `GROUND_TRUTH` + `load_ground_truth()`, `Comparator.compare_all(ground_truth=...)` — idem, notebook v2 |
+| 3 | Filtro de falsos positivos no `NodeDetector` (aspect ratio, densidade de conteúdo, posição de borda) | MÉDIA | ✅ Implementado | 2 de 3 sinais reprovados → descarta o contorno — idem, notebook v2 |
+| 4 | Performance — paralelismo por página (`ThreadPoolExecutor`, EasyOCR serializado por lock) | MÉDIA | ✅ Implementado | `BacktestEngine._process_page` + `CONFIG['page_workers']` — idem, notebook v2 |
 | 5 | Fine-tuning do `SemanticTyper` (regex mais sofisticado) | BAIXA | ❌ Descartado | Precisa de dataset anotado que não existe; manutenção infinita de regex sem ganho real |
 | 6 | ESRGAN (upscale por IA antes do OCR) | BAIXA | ❌ Descartado | Ganho marginal sobre DPI 450 + LANCZOS; dois modelos PyTorch (EasyOCR+ESRGAN) causam segfault no Windows |
 | 7 | Detecção de setas curvas (Hough só detecta linhas retas) | BAIXA | ❌ Descartado | Complexidade alta (Hough circular/B-splines/DL), fluxogramas corporativos usam majoritariamente linhas retas |
@@ -41,7 +44,7 @@ Fonte: `Anotações/upgrade.md`, `Anotações/Boa pergunta de arquitetura. Deixa
 
 | # | Melhoria | Prioridade original | Status | Nota |
 |---|----------|----------------------|--------|------|
-| 1 | Trocar `openai-whisper` por `faster-whisper` (CTranslate2, ~3–10x mais rápido) | ALTA | ✅ Implementado | `scripts/extrator_audio.py` + notebook, `compute_type` auto (`float16` GPU / `int8` CPU), `beam_size=5`, `vad_filter=True` |
+| 1 | Trocar `openai-whisper` por `faster-whisper` (CTranslate2, ~3–10x mais rápido) | ALTA | ✅ Implementado | `scripts/extrator_audio_v2.py` + `Extrator_Audio_Profissional_v2.ipynb`, `compute_type` auto (`float16` GPU / `int8` CPU), `beam_size=5`, `vad_filter=True` |
 | 2 | WhisperX (VAD + batch processing + timestamps por palavra) | MÉDIA/Nível 3 | 🔜 Backlog | Ganho real adicional (~4x sobre faster-whisper) citado nas notas para a RTX 3060 Ti do usuário; dependência extra, fica para uma próxima rodada |
 | 3 | Distil-Whisper (modelo destilado, ~6x mais rápido, ~2% menos preciso) | MÉDIA/Nível 3 | 🔜 Backlog | Alternativa ao WhisperX, não implementada nesta rodada |
 | 4 | Arquitetura "central cognitiva" — fila de jobs (Redis/RQ), múltiplos workers, watcher de pasta, API FastAPI | Visão de arquitetura de produção | 🔜 Backlog | Faz sentido para volume alto e uso contínuo; escopo de outro projeto/fase, não de um notebook de portfólio |

@@ -34,6 +34,14 @@ Ver também: [`ROADMAP.md`](ROADMAP.md) (o que falta / o que foi descartado e po
   `scripts/extrator_audio.py` (`configurar_ffmpeg_local()` tinha barras invertidas literais antes
   de aspas — `\"ffmpeg_bin\"` em vez de `"ffmpeg_bin"` — que já quebravam o script com
   `SyntaxError` antes desta sessão).
+- **refactor:** as melhorias acima foram reorganizadas para a convenção de versionamento por arquivo
+  do projeto — nunca sobrescrever um `.ipynb`/`.py` com conteúdo funcional. `OCR5_DocumentIntelligence_
+  Profissional.ipynb` e `Extrator_Audio_Profissional.ipynb` voltaram ao estado anterior às melhorias;
+  o trabalho novo vive em `OCR5_DocumentIntelligence_Profissional_v2.ipynb`,
+  `Extrator_Audio_Profissional_v2.ipynb`, `scripts/extrator_audio_v2.py` e no `scripts/gerar_ocr5_
+  notebook.py` (que agora gera só a v2). O fix de sintaxe do FFmpeg foi replicado em ambas as versões
+  do `extrator_audio.py`/`_v2.py` por ser correção de bug, não mudança de comportamento.
+- Push para `https://github.com/Dubbern/OCR` após esta reorganização.
 
 ---
 

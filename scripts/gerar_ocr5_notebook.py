@@ -1,4 +1,9 @@
-"""Gera OCR5_DocumentIntelligence_Profissional.ipynb"""
+"""Gera OCR5_DocumentIntelligence_Profissional_v2.ipynb
+
+v2 = revisao com from_node/to_node nos conectores, ground truth manual, filtro de
+falsos positivos no NodeDetector e paralelismo por pagina. O notebook original
+(sem sufixo) fica intacto como referencia historica — nao editar a mao, edite
+este gerador e rode-o (ver README.md)."""
 import json, pathlib
 
 CELLS = []
@@ -1401,7 +1406,7 @@ nb = {
     "nbformat_minor": 5
 }
 
-out = pathlib.Path("OCR5_DocumentIntelligence_Profissional.ipynb")
+out = pathlib.Path("OCR5_DocumentIntelligence_Profissional_v2.ipynb")
 out.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
 print(f"[OK] Notebook gerado: {out}")
 print(f"     {len(CELLS)} células | {sum(1 for c in CELLS if c['cell_type']=='code')} code | {sum(1 for c in CELLS if c['cell_type']=='markdown')} markdown")

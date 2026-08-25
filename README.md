@@ -15,17 +15,21 @@ documento em qualquer ferramenta.
 ```
 notebooks/
   OCR Document/
-    OCR3_Pipeline_Profissional.ipynb        — pipeline base (Tesseract + docflow)
-    OCR4_SuperOCR_Profissional.ipynb         — DPI 450, RegionOCR, EasyOCR, manifesto v2.0
-    OCR5_DocumentIntelligence_Profissional.ipynb  — NodeDetector CV, ConnectorDetector (Hough),
-                                                     SemanticTyper BPMN, manifesto v3.0 [versão atual]
-    DocContextEngine.ipynb                   — engenharia de contexto sobre documentos processados
+    OCR3_Pipeline_Profissional.ipynb           — pipeline base (Tesseract + docflow)
+    OCR4_SuperOCR_Profissional.ipynb            — DPI 450, RegionOCR, EasyOCR, manifesto v2.0
+    OCR5_DocumentIntelligence_Profissional.ipynb     — NodeDetector CV, ConnectorDetector (Hough),
+                                                        SemanticTyper BPMN, manifesto v3.0
+    OCR5_DocumentIntelligence_Profissional_v2.ipynb  — v2: from_node/to_node, ground truth manual,
+                                                        filtro de falsos positivos, paralelismo [ATUAL]
+    DocContextEngine.ipynb                      — engenharia de contexto sobre documentos processados
   OCR Audio/
-    Extrator_Audio_Profissional.ipynb        — transcrição (faster-whisper), extração de áudio de
-                                                vídeo, exportação multi-formato (.txt/.srt/.vtt/.xlsx)
+    Extrator_Audio_Profissional.ipynb        — transcrição via openai-whisper
+    Extrator_Audio_Profissional_v2.ipynb     — v2: transcrição via faster-whisper (~3–10x mais rápido),
+                                                mesma interface de saída (.txt/.srt/.vtt/.xlsx) [ATUAL]
 scripts/
-  gerar_ocr5_notebook.py     — GERADOR do notebook OCR5 (edite aqui, não o .ipynb — veja abaixo)
-  extrator_audio.py          — versão CLI do extrator de áudio
+  gerar_ocr5_notebook.py     — GERADOR do notebook OCR5 v2 (edite aqui, não o .ipynb — veja abaixo)
+  extrator_audio.py          — versão CLI do extrator de áudio (openai-whisper)
+  extrator_audio_v2.py       — v2: mesma CLI usando faster-whisper [ATUAL]
   docflow.py                 — pipeline local (sem LLM) de imagem/PPTX/DOCX → JSON → render/export
   run_ocr3_backtest.py / run_ocr4_superocr.py — versões CLI dos pipelines de documento
   gerar_*.py                 — geradores de apresentações/fluxogramas/organogramas para o projeto RG2
@@ -37,18 +41,28 @@ ffmpeg_bin/, poppler_bin/, tessdata/  — binários e dados de idioma usados pel
 **`Pessoas/`, `tessdata (processados)/` e `saida_transcricao/` não fazem parte do repositório git**
 (`.gitignore`) — são dados pessoais/de terceiros e saídas geradas localmente, não código-fonte.
 
+## Convenção de versionamento: por que existem arquivos `_v2`
+
+Este projeto nunca sobrescreve um notebook/script que já tem conteúdo funcional — uma nova geração de
+melhorias vira um arquivo `_v2` (depois `_v3`, e assim por diante) ao lado do original, que fica
+intacto como referência histórica. Ambos continuam executáveis; o `[ATUAL]` na estrutura acima marca
+qual usar. Isso é além do que o próprio `git log` já preserva: o objetivo é que o arquivo anterior
+continue aberto e funcionando no Jupyter sem precisar navegar histórico de commits.
+
 ## Por que um script gera o notebook OCR5
 
-`OCR5_DocumentIntelligence_Profissional.ipynb` é escrito programaticamente por
+`OCR5_DocumentIntelligence_Profissional_v2.ipynb` é escrito programaticamente por
 `scripts/gerar_ocr5_notebook.py` — isso permite revisar e versionar as células como código Python
-normal (diff legível, sem o ruído de JSON de notebook) em vez de editar o `.ipynb` à mão. Para alterar
-o notebook OCR5: edite o gerador e rode
+normal (diff legível, sem o ruído de JSON de notebook) em vez de editar o `.ipynb` à mão. O notebook
+`OCR5_DocumentIntelligence_Profissional.ipynb` (sem sufixo) não tem mais um gerador correspondente —
+ele é o snapshot congelado da versão anterior. Para alterar a v2: edite o gerador e rode
 
 ```bash
 python "scripts/gerar_ocr5_notebook.py"
 ```
 
-a partir de `notebooks/OCR Document/` — ele reescreve o `.ipynb` no diretório atual.
+a partir de `notebooks/OCR Document/` — ele escreve `OCR5_DocumentIntelligence_Profissional_v2.ipynb`
+no diretório atual (nunca o arquivo sem sufixo).
 
 ## O que este projeto faz
 
@@ -65,15 +79,16 @@ estrutural), `faster-whisper` (transcrição), jiwer/rapidfuzz (métricas WER/CE
 ## Como usar
 
 ```python
-# Notebook OCR5 — processar uma pasta
+# Notebook OCR5_v2 — processar uma pasta
 resultados = backtest.run('minha_pasta/')
-df = comparator.compare_all(resultados, ground_truth=GROUND_TRUTH)
+ground_truth = load_ground_truth('minha_pasta/', GROUND_TRUTH)
+df = comparator.compare_all(resultados, ground_truth=ground_truth)
 comparator.print_summary(df)
 comparator.dashboard(df)
 ```
 
 ```python
-# Notebook de Áudio — transcrever com faster-whisper
+# Notebook de Áudio v2 — transcrever com faster-whisper
 # (defina MODELO_WHISPER, IDIOMA_ALVO, PASTA_SAIDA nas células de configuração)
 ```
 
