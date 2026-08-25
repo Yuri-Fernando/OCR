@@ -1,0 +1,70 @@
+# Roadmap — Melhorias do Projeto OCR
+
+Este arquivo consolida **todas** as melhorias propostas nas anotações (`Anotações/*.md`, `*.txt`) num
+único lugar, com status. As anotações originais não são apagadas — continuam como fonte primária de
+cada decisão; este roadmap só resume e rastreia.
+
+Legenda: ✅ Implementado · 🔜 Backlog (não implementado, vale considerar depois) · ❌ Descartado (não
+vale a pena, com justificativa) · 🚫 Fora de escopo desta rodada (existia orçamento de prioridade, mas
+o usuário limitou o alvo desta rodada a OCR5 + Áudio)
+
+---
+
+## OCR5 — Document Intelligence
+
+Fonte: `Anotações/README_OCR5.md`, `Anotações/6.md`.
+
+| # | Melhoria | Prioridade original | Status | Nota |
+|---|----------|----------------------|--------|------|
+| 1 | `from_node`/`to_node` nos conectores (associar cada linha Hough aos nós que ela liga) | ALTA | ✅ Implementado | `ReplicationManifest._nearest_node` em `scripts/gerar_ocr5_notebook.py` |
+| 2 | Ground truth manual para imagens (`ground_truth.json` + WER/CER real) | ALTA | ✅ Implementado | `GROUND_TRUTH` + `load_ground_truth()`, `Comparator.compare_all(ground_truth=...)` |
+| 3 | Filtro de falsos positivos no `NodeDetector` (aspect ratio, densidade de conteúdo, posição de borda) | MÉDIA | ✅ Implementado | 2 de 3 sinais reprovados → descarta o contorno |
+| 4 | Performance — paralelismo por página (`ThreadPoolExecutor`, EasyOCR serializado por lock) | MÉDIA | ✅ Implementado | `BacktestEngine._process_page` + `CONFIG['page_workers']` |
+| 5 | Fine-tuning do `SemanticTyper` (regex mais sofisticado) | BAIXA | ❌ Descartado | Precisa de dataset anotado que não existe; manutenção infinita de regex sem ganho real |
+| 6 | ESRGAN (upscale por IA antes do OCR) | BAIXA | ❌ Descartado | Ganho marginal sobre DPI 450 + LANCZOS; dois modelos PyTorch (EasyOCR+ESRGAN) causam segfault no Windows |
+| 7 | Detecção de setas curvas (Hough só detecta linhas retas) | BAIXA | ❌ Descartado | Complexidade alta (Hough circular/B-splines/DL), fluxogramas corporativos usam majoritariamente linhas retas |
+| 8 | API REST síncrona sobre o pipeline | BAIXA | ❌ Descartado | Pipeline leva minutos por documento — API síncrona lenta não é útil; "ordem errada" (resolver performance antes) |
+| 9 | Conectores por GNN (Graph Neural Network treinado em diagramas) | BAIXA (médio prazo) | 🔜 Backlog | Ganho real, mas exige dataset anotado e treinamento — projeto à parte |
+| 10 | Benchmark em dataset público (FlowchartQA, DiagramNet) | Médio prazo | 🔜 Backlog | Útil para comparação com a literatura, não urgente |
+| 11 | Fix do hang do EasyOCR em `run_ocr4_superocr.py` (`multiprocessing` spawn isolado) | Curto prazo (readmeocr4) | 🚫 Fora de escopo | Notebook OCR5 já usa EasyOCR lazy e funciona no Jupyter; o hang é só no script standalone `run_ocr4_superocr.py`, que não entrou no alvo desta rodada |
+| 12 | Manifesto v3.0 — coordenadas normalizadas + semântica | Médio prazo (readmeocr4) | ✅ Já existia | Implementado desde o OCR5 original (`position_norm`, `semantic_type`) |
+| 13 | Detecção de mudanças entre versões de manifesto | Longo prazo | 🔜 Backlog | Útil para rastrear evolução de processos entre versões do mesmo documento |
+| 14 | Fine-tuning de OCR customizado para documentos corporativos brasileiros | Longo prazo | 🔜 Backlog | Vocabulário previsível, mas exige dados rotulados e treino dedicado |
+| 15 | Agente de reconstrução end-to-end (manifest → draw.io/Mermaid/BPMN) | Longo prazo — visão de produto | 🔜 Backlog | Fecha o ciclo visão → estrutura → diagrama editável; depende de #1 e #9 estarem maduros |
+| 16 | OCR6 — modelo YOLO/DETR treinado em fluxogramas anotados | Visão de longo prazo | 🔜 Backlog | "Projeto inteiro à parte" nas próprias notas — precisa de dados, GPU e treinamento dedicados |
+
+---
+
+## Áudio — Transcrição
+
+Fonte: `Anotações/upgrade.md`, `Anotações/Boa pergunta de arquitetura. Deixa.txt`.
+
+| # | Melhoria | Prioridade original | Status | Nota |
+|---|----------|----------------------|--------|------|
+| 1 | Trocar `openai-whisper` por `faster-whisper` (CTranslate2, ~3–10x mais rápido) | ALTA | ✅ Implementado | `scripts/extrator_audio.py` + notebook, `compute_type` auto (`float16` GPU / `int8` CPU), `beam_size=5`, `vad_filter=True` |
+| 2 | WhisperX (VAD + batch processing + timestamps por palavra) | MÉDIA/Nível 3 | 🔜 Backlog | Ganho real adicional (~4x sobre faster-whisper) citado nas notas para a RTX 3060 Ti do usuário; dependência extra, fica para uma próxima rodada |
+| 3 | Distil-Whisper (modelo destilado, ~6x mais rápido, ~2% menos preciso) | MÉDIA/Nível 3 | 🔜 Backlog | Alternativa ao WhisperX, não implementada nesta rodada |
+| 4 | Arquitetura "central cognitiva" — fila de jobs (Redis/RQ), múltiplos workers, watcher de pasta, API FastAPI | Visão de arquitetura de produção | 🔜 Backlog | Faz sentido para volume alto e uso contínuo; escopo de outro projeto/fase, não de um notebook de portfólio |
+| 5 | NVIDIA Parakeet / TensorRT-LLM | Nível 4 | ❌ Descartado | Parakeet não suporta português; TensorRT exige setup de 2–3h e compilação manual — custo-benefício ruim para este projeto |
+| 6 | APIs de nuvem (Deepgram, AssemblyAI, Google STT) | Alternativa | ❌ Descartado | Dados saem da máquina do usuário — fora do princípio de pipeline 100% local que o projeto segue |
+
+---
+
+## docflow.py
+
+Fonte: `Anotações/contexto codex.txt`.
+
+| # | Melhoria | Status | Nota |
+|---|----------|--------|------|
+| 1 | Detector mais agressivo para swimlane/fase/caixa colorida | ✅ Já implementado | Feito na própria sessão original (segmentação por cor/miolo, classificação de phase/lane sem OCR) |
+| 2 | Backend OCR alternativo local (via API do Windows) | 🔜 Backlog | Mencionado como próximo passo, não perseguido |
+| 3 | Edição 100% nativa de shapes na exportação PPTX/DOCX | 🔜 Backlog ("fase 2" nas próprias notas) | Exportação atual reproduz conteúdo/layout principal, não shapes nativos editáveis |
+
+---
+
+## Como este roadmap é mantido
+
+- Cada item ✅ tem o commit correspondente rastreável em `git log` e uma entrada em [`HISTORICO.md`](HISTORICO.md).
+- Itens 🔜/❌ não são re-litigados a cada sessão — se uma prioridade mudar, edite a linha aqui com a
+  justificativa nova, não abra uma anotação solta de novo.
+- Ao propor uma melhoria nova, adicione a linha na tabela certa antes de implementar.

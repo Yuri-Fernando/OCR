@@ -1,0 +1,62 @@
+# Histórico do Projeto
+
+Changelog cronológico do projeto OCR. Formato inspirado em [Keep a Changelog](https://keepachangelog.com/),
+adaptado para este repositório. Cada entrada nova é um commit atômico — use `git log` para o diff completo.
+
+Ver também: [`ROADMAP.md`](ROADMAP.md) (o que falta / o que foi descartado e por quê).
+
+---
+
+## [Não lançado] — em andamento
+
+### 2026-08-24 — Consolidação, histórico/versionamento e melhorias OCR5 + Áudio
+
+- **chore:** reorganização da estrutura de pastas — notebooks movidos para `notebooks/OCR Document/`
+  e `notebooks/OCR Audio/`, scripts `.py` soltos movidos para `scripts/`, anotações renomeadas para
+  `Anotações/`. `.gitignore` passa a excluir `Pessoas/` (dados de terceiros), `tessdata (processados)/`
+  e `saida_transcricao/` (áudio pessoal e outputs de transcrição) e `.claude/` (config local).
+- **docs:** criação deste `HISTORICO.md` e do `ROADMAP.md` — primeira consolidação central de todas
+  as melhorias propostas nas anotações (`Anotações/*.md`, `*.txt`), com status por item.
+- **feat(OCR5):** `from_node`/`to_node` nos conectores do manifesto (antes sempre `null`) — calculados
+  por proximidade entre endpoint do conector Hough e centro do nó mais próximo.
+- **feat(OCR5):** ground truth manual para imagens (`GROUND_TRUTH` inline + `ground_truth.json` opcional
+  por pasta) — o `Comparator` passa a calcular `acuracia%`/`WER`/`CER` reais para PNG/JPG, que antes
+  ficavam sempre vazios por falta de referência.
+- **feat(OCR5):** filtro de falsos positivos no `NodeDetector` — descarta contornos que falham em 2 de 3
+  sinais de plausibilidade (razão de aspecto, posição de borda, densidade de conteúdo).
+- **perf(OCR5):** paralelismo por página no `BacktestEngine` via `ThreadPoolExecutor` (Tesseract em
+  threads; EasyOCR serializado por lock — não é thread-safe).
+- **perf(Áudio):** troca do motor de transcrição de `openai-whisper` para `faster-whisper`
+  (CTranslate2) em `scripts/extrator_audio.py` e no notebook `Extrator_Audio_Profissional.ipynb`
+  (células de transcrição sequencial e paralela) — mesma interface de saída (.txt/.srt/.vtt/.xlsx),
+  ganho de ~3–10x reportado nas anotações.
+
+---
+
+## Antes do controle de histórico
+
+As datas exatas desta fase não foram registradas em commits — a ordem abaixo é relativa, reconstruída
+a partir do conteúdo das anotações e dos notebooks. Detalhes completos de cada decisão estão nos
+arquivos originais em `Anotações/`.
+
+- **Extrator OCR (raiz original):** primeiro protótipo — Tesseract + OpenCV + pdf2image para PDFs
+  escaneados simples (formulários, questionários), com saída `.txt` e `.tex`.
+  (`Anotações/README.md`, commit inicial `d54296d`).
+- **docflow.py:** pipeline local (sem LLM) para analisar imagem/PPTX/DOCX, extrair estrutura visual em
+  JSON e reconstruir com matplotlib, exportando de volta para PPTX/DOCX. Origem em
+  `Anotações/contexto codex.txt` — desenvolvido fora deste repositório e depois trazido para `scripts/`.
+- **OCR3 — Pipeline Profissional:** primeira versão do pipeline orquestrado (ingestão → pré-processamento
+  → OCR → docflow → export), base para as versões seguintes.
+- **OCR4 — SuperOCR:** adiciona DPI 450 no renderer PPTX, RegionOCR (crop por nó + upscale + PSM
+  dedicado), EasyOCR, manifesto de reconstrução v2.0. Documentado em `Anotações/readmeocr4.md`, que já
+  trazia a lista de limitações e melhorias planejadas que originou boa parte do roadmap atual.
+- **OCR5 — Document Intelligence:** adiciona `NodeDetector` (CV puro via OpenCV, fallback ao docflow),
+  `ConnectorDetector` (Hough), `SemanticTyper` (classificação BPMN por regex) e manifesto v3.0
+  (coordenadas normalizadas, `semantic_type`, `ocr_confidence` por nó). Documentado em
+  `Anotações/README_OCR5.md`, com auto-avaliação crítica priorizada (ALTA/MÉDIA/BAIXA) que define o
+  escopo da rodada de melhorias de 2026-08-24.
+- **Extrator de Áudio:** notebook de transcrição via `openai-whisper`, com extração de áudio de vídeo
+  (ffmpeg), seleção interativa de arquivos, exportação multi-formato e execução paralela via
+  `ProcessPoolExecutor`. Sugestões de troca para `faster-whisper`/`WhisperX` discutidas em
+  `Anotações/upgrade.md` e `Anotações/Boa pergunta de arquitetura. Deixa.txt`.
+- **DocContextEngine:** notebook complementar de engenharia de contexto sobre documentos processados.
