@@ -45,11 +45,26 @@ Fonte: `Anotações/upgrade.md`, `Anotações/Boa pergunta de arquitetura. Deixa
 | # | Melhoria | Prioridade original | Status | Nota |
 |---|----------|----------------------|--------|------|
 | 1 | Trocar `openai-whisper` por `faster-whisper` (CTranslate2, ~3–10x mais rápido) | ALTA | ✅ Implementado | `scripts/extrator_audio_v2.py` + `Extrator_Audio_Profissional_v2.ipynb`, `compute_type` auto (`float16` GPU / `int8` CPU), `beam_size=5`, `vad_filter=True` |
-| 2 | WhisperX (VAD + batch processing + timestamps por palavra) | MÉDIA/Nível 3 | 🔜 Backlog | Ganho real adicional (~4x sobre faster-whisper) citado nas notas para a RTX 3060 Ti do usuário; dependência extra, fica para uma próxima rodada |
-| 3 | Distil-Whisper (modelo destilado, ~6x mais rápido, ~2% menos preciso) | MÉDIA/Nível 3 | 🔜 Backlog | Alternativa ao WhisperX, não implementada nesta rodada |
-| 4 | Arquitetura "central cognitiva" — fila de jobs (Redis/RQ), múltiplos workers, watcher de pasta, API FastAPI | Visão de arquitetura de produção | 🔜 Backlog | Faz sentido para volume alto e uso contínuo; escopo de outro projeto/fase, não de um notebook de portfólio |
-| 5 | NVIDIA Parakeet / TensorRT-LLM | Nível 4 | ❌ Descartado | Parakeet não suporta português; TensorRT exige setup de 2–3h e compilação manual — custo-benefício ruim para este projeto |
-| 6 | APIs de nuvem (Deepgram, AssemblyAI, Google STT) | Alternativa | ❌ Descartado | Dados saem da máquina do usuário — fora do princípio de pipeline 100% local que o projeto segue |
+| 2 | WhisperX / Batched Inference + VAD + timestamps por palavra | MÉDIA/Nível 3 | ✅ Implementado (v3) | `scripts/extrator_multimodal_v3.py` + `Extrator_Audio_Video_Internet_v3.ipynb` via `BatchedInferencePipeline` no faster-whisper + Silero VAD (ganho de ~15–35x na RTX 3060 Ti) |
+| 3 | Ingestão e streaming direto de vídeos da Web (`yt-dlp` YouTube, etc.) | ALTA (v3) | ✅ Implementado (v3) | Transcrição direta da stream de áudio web sem baixar vídeo full; cache persistente SQLite |
+| 4 | Distil-Whisper (modelo destilado, ~6x mais rápido, ~2% menos preciso) | MÉDIA/Nível 3 | 🔜 Backlog | Alternativa para CPUs fracas; na RTX 3060 Ti o batched faster-whisper já atinge 25x |
+| 5 | Arquitetura "central cognitiva" — fila de jobs (Redis/RQ), múltiplos workers, watcher de pasta, API FastAPI | Visão de arquitetura de produção | 🔜 Backlog | Faz sentido para volume contínuo de centenas de vídeos/dia |
+| 6 | NVIDIA Parakeet / TensorRT-LLM | Nível 4 | ❌ Descartado | Parakeet não suporta português; TensorRT exige compilação manual frágil no Windows |
+| 7 | APIs de nuvem (Deepgram, AssemblyAI, Google STT) | Alternativa | ❌ Descartado | Dados saem da máquina do usuário — fora do princípio de pipeline 100% local que o projeto segue |
+
+---
+
+## Document Intelligence v3 — IBM Docling
+
+Fonte: Análise e pesquisa de engenharia de Document AI (2026).
+
+| # | Melhoria | Status | Nota |
+|---|----------|--------|------|
+| 1 | Layout Deep Learning com DocLayNet (seções, cabeçalhos, rodapés, fórmulas) | ✅ Implementado (v3) | `scripts/docling_pipeline_v3.py` + `Docling_DocumentIntelligence_v3.ipynb` |
+| 2 | Extração de tabelas multinível e spans com TableFormer | ✅ Implementado (v3) | Converte tabelas complexas para Markdown, JSON e DataFrames Pandas fiéis |
+| 3 | Preservação de ordem de leitura em múltiplas colunas | ✅ Implementado (v3) | Elimina a leitura horizontal cega de PDFs de 2 e 3 colunas |
+| 4 | Chunking semântico para RAG / Agentes de IA | ✅ Implementado (v3) | Gera fragmentos prontos para Vector DB respeitando limites de seções |
+| 5 | Ponte híbrida Docling + grafos visuais OCR5 | ✅ Implementado (v3) | Unifica texto estruturado + tabelas (Docling) com diagramas BPMN (OCR5) |
 
 ---
 

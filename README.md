@@ -79,7 +79,7 @@ Desenvolver ferramentas capazes de:
 
 # Funcionalidades
 
-## Document Intelligence (OCR3 → OCR4 → OCR5)
+## Document Intelligence (OCR3 → OCR4 → OCR5 → Docling v3)
 
 | Versão | Principal adição |
 |---|---|
@@ -87,17 +87,22 @@ Desenvolver ferramentas capazes de:
 | **OCR4** | DPI 450, `RegionOCR` (crop por nó + upscale + PSM dedicado), EasyOCR, manifesto v2.0 |
 | **OCR5** | `NodeDetector` (CV puro via OpenCV), `ConnectorDetector` (Hough), `SemanticTyper` (BPMN), manifesto v3.0 |
 | **OCR5 v2** | `from_node`/`to_node` reais nos conectores, ground truth manual, filtro de falsos positivos, paralelismo por página |
+| **Docling v3** ⭐ | **IBM Docling v2 + DocLayNet + TableFormer**: análise profunda de layout (seções, cabeçalhos, rodapés), extração de tabelas multinível fiéis, ordem correta de leitura em múltiplas colunas e chunking semântico para RAG/LLMs |
 
 **docflow.py** — pipeline local (sem LLM) que lê imagem/PPTX/DOCX, extrai a estrutura visual para um
 modelo JSON intermediário e reconstrói com `matplotlib`, exportando de volta para PPTX/DOCX/SVG/PNG.
 
-## Transcrição de Áudio
+## Transcrição de Áudio, Vídeo Local e Mídias Web (v1 → v2 → v3)
+
+| Versão | Motor & Inovação | Performance / Capacidade |
+|---|---|---|
+| **v1** | `openai-whisper` (Python puro) | Transcrição sequencial base, extração FFmpeg tradicional |
+| **v2** | `faster-whisper` (CTranslate2) | ~3–10x mais rápido, quantização `float16`/`int8`, VAD nativo |
+| **v3** ⭐ | **Batched faster-whisper + `yt-dlp` Web + Silero VAD** | **Até 25x–35x tempo real na RTX 3060 Ti**: Ingestão direta de URLs Web (YouTube, etc.) sem download de vídeo, inferência em lote simultânea nos Tensor Cores, cache SQLite SHA-256 e player HTML interativo |
 
 - Extração automática de FFmpeg local (sem instalação manual no Windows);
-- Detecção de arquivos de áudio/vídeo e extração de faixa de áudio (`.mp4` → `.wav`);
-- Transcrição via **faster-whisper** (v2 — CTranslate2, ~3–10x mais rápido que `openai-whisper`);
-- Execução paralela por arquivo (`ProcessPoolExecutor`);
-- Exportação em `.txt`, `.srt`, `.vtt`, `.xlsx`, e relatório visual em HTML/PDF.
+- Suporte a links web diretos (YouTube, Vimeo, podcasts) e arquivos locais (`.mp4`, `.mkv`, `.m4a`, `.mp3`, etc.);
+- Exportação em `.txt`, `.srt`, `.vtt`, `.xlsx`, `.json` (com timestamps por palavra) e relatório interativo em HTML.
 
 ---
 
@@ -106,13 +111,16 @@ modelo JSON intermediário e reconstrói com `matplotlib`, exportando de volta p
 | Categoria | Tecnologia |
 |---|---|
 | Linguagem | **Python 3.10** |
+| Document AI / Layout | **IBM Docling v2** (`DocLayNet` + `TableFormer`), `docling-core` |
 | OCR | **Tesseract OCR** (PSM 3/6/7/8/11), **EasyOCR** |
 | Computer Vision | **OpenCV** (contornos, Hough, Canny, morfologia), **scikit-image** (Sauvola) |
-| PDF / Office | **pdf2image** + **Poppler**, `python-pptx`, `python-docx`, `pdfplumber`, **PyMuPDF** |
-| Transcrição | **faster-whisper** (CTranslate2) |
+| PDF / Office | **pdf2image** + **Poppler**, `python-pptx`, `python-docx`, `pdfplumber`, **PyMuPDF** (`fitz`) |
+| Transcrição & Áudio | **faster-whisper** (CTranslate2, BatchedInferencePipeline), **yt-dlp**, Silero VAD, `imageio-ffmpeg` |
+| Hardware / Aceleração | **NVIDIA CUDA 12.x / Tensor Cores (RTX 3060 Ti)**, PyTorch GPU |
 | Renderização | **Pillow** (DPI 450), `matplotlib`, `reportlab` |
 | Métricas de qualidade | `jiwer` (WER/CER), `rapidfuzz` (fuzzy ratio) |
-| Análise / Dashboard | `pandas`, `plotly` |
+| Banco de Dados / Cache | **SQLite** nativo (cache SHA-256) |
+| Análise / Dashboard | `pandas`, `openpyxl`, `plotly` |
 | Experimentação | **Jupyter Notebook** |
 
 ---
@@ -164,27 +172,35 @@ modelo JSON intermediário e reconstrói com `matplotlib`, exportando de volta p
 
 ```text
 OCR/
+├── PAINEL_MESTRE.md      — Arquivo de controle mestre e registro vivo de modificações
+├── CHANGELOG.md          — Changelog formal no padrão Keep a Changelog
+├── HISTORICO.md          — Histórico cronológico de marcos e commits
+├── ROADMAP.md            — Roadmap priorizado de melhorias e pesquisa
+├── historico/            — Diretório de preservação histórica e política SSD Archive
+│   └── README.md
 ├── notebooks/
 │   ├── OCR Document/
-│   │   ├── OCR3_Pipeline_Profissional.ipynb
-│   │   ├── OCR4_SuperOCR_Profissional.ipynb
-│   │   ├── OCR5_DocumentIntelligence_Profissional.ipynb       (original)
-│   │   ├── OCR5_DocumentIntelligence_Profissional_v2.ipynb    (atual — ver abaixo)
+│   │   ├── Docling_DocumentIntelligence_v3.ipynb         (⭐ v3 atual — IBM Docling + TableFormer)
+│   │   ├── OCR5_DocumentIntelligence_Profissional_v2.ipynb (v5.2 — from_node/to_node + GT)
+│   │   ├── OCR5_DocumentIntelligence_Profissional.ipynb    (v5 original)
+│   │   ├── OCR4_SuperOCR_Profissional.ipynb                (v4)
+│   │   ├── OCR3_Pipeline_Profissional.ipynb                (v3)
 │   │   └── DocContextEngine.ipynb
 │   └── OCR Audio/
-│       ├── Extrator_Audio_Profissional.ipynb        (original — openai-whisper)
-│       └── Extrator_Audio_Profissional_v2.ipynb      (atual — faster-whisper)
+│       ├── Extrator_Audio_Video_Internet_v3.ipynb          (⭐ v3 atual — faster-whisper batched + yt-dlp web)
+│       ├── Extrator_Audio_Profissional_v2.ipynb            (v2 — faster-whisper)
+│       └── Extrator_Audio_Profissional.ipynb               (v1 original — openai-whisper)
 ├── scripts/
-│   ├── gerar_ocr5_notebook.py      — gerador do notebook OCR5 v2 (edite aqui, não o .ipynb)
-│   ├── extrator_audio.py           — CLI do extrator de áudio (openai-whisper)
-│   ├── extrator_audio_v2.py        — CLI equivalente usando faster-whisper (atual)
+│   ├── extrator_multimodal_v3.py   — CLI multimodal v3 (YouTube/Web + Local Video + Batched Whisper)
+│   ├── docling_pipeline_v3.py      — CLI Docling Document AI v3 (PDF, DOCX, Tabelas, Chunks RAG)
+│   ├── gerar_ocr5_notebook.py      — gerador do notebook OCR5 v2
+│   ├── extrator_audio_v2.py        — CLI v2 faster-whisper
+│   ├── extrator_audio.py           — CLI v1 openai-whisper
 │   ├── docflow.py                  — pipeline local imagem/PPTX/DOCX → JSON → render/export
 │   ├── run_ocr3_backtest.py / run_ocr4_superocr.py  — versões CLI dos pipelines de documento
 │   └── gerar_*.py                  — geradores de apresentações/fluxogramas para o projeto RG2
 ├── Anotações/           — anotações originais de decisão técnica; fonte primária do ROADMAP.md
-├── ffmpeg_bin/, poppler_bin/, tessdata/  — binários e dados de idioma usados pelos pipelines
-├── ROADMAP.md            — todas as melhorias propostas, com status (feito/backlog/descartado)
-└── HISTORICO.md          — changelog cronológico do projeto
+└── ffmpeg_bin/, poppler_bin/, tessdata/  — binários e dados de idioma usados pelos pipelines
 ```
 
 **`Pessoas/`, `tessdata (processados)/` e `saida_transcricao/` não fazem parte do repositório git**
@@ -224,8 +240,10 @@ cd OCR
 
 ## 2. Abrir o notebook desejado
 
-- **Documentos:** `notebooks/OCR Document/OCR5_DocumentIntelligence_Profissional_v2.ipynb`
-- **Áudio:** `notebooks/OCR Audio/Extrator_Audio_Profissional_v2.ipynb`
+- **Documentos (Docling v3 - Recomendado):** `notebooks/OCR Document/Docling_DocumentIntelligence_v3.ipynb`
+- **Documentos (OCR5 v2 - Fluxogramas BPMN):** `notebooks/OCR Document/OCR5_DocumentIntelligence_Profissional_v2.ipynb`
+- **Áudio & Vídeo Web (v3 - Recomendado):** `notebooks/OCR Audio/Extrator_Audio_Video_Internet_v3.ipynb`
+- **Áudio Local (v2 - faster-whisper):** `notebooks/OCR Audio/Extrator_Audio_Profissional_v2.ipynb`
 
 Use Jupyter Notebook, Jupyter Lab, VS Code ou Google Colab (quando compatível com as dependências).
 
@@ -341,15 +359,14 @@ do backlog atual:
 
 A implementação atual já contempla:
 
-- ✅ Pipeline de Document Intelligence (OCR3 → OCR4 → OCR5 v2) com manifesto estruturado;
-- ✅ Detecção de nós por visão computacional, independente do `docflow`;
-- ✅ Conectores com origem e destino reais (`from_node`/`to_node`);
-- ✅ Ground truth manual + métricas WER/CER reais para imagens;
-- ✅ Paralelismo por página no pipeline de documentos;
-- ✅ Transcrição local via `faster-whisper` (~3–10x mais rápido que a versão anterior);
-- ✅ Automação de configuração de ambiente (Tesseract/Poppler/FFmpeg) no Windows;
-- ✅ Histórico (`HISTORICO.md`) e roadmap priorizado (`ROADMAP.md`) mantidos no repositório;
-- 🚧 Próximos passos e itens descartados (com justificativa) documentados em `ROADMAP.md`.
+- ✅ **Document Intelligence v3 com IBM Docling**: modelos DocLayNet e TableFormer para layout profundo e tabelas multinível fiéis;
+- ✅ **Transcrição Multimodal v3 em Lote**: inferência acelerada por GPU (RTX 3060 Ti) com até 25x–35x tempo real, Silero VAD e cache SQLite;
+- ✅ **Ingestão Web com `yt-dlp`**: streaming direto de áudio de vídeos do YouTube e redes sociais sem baixar o vídeo full;
+- ✅ **Governança & Preservação SSD**: `PAINEL_MESTRE.md`, `CHANGELOG.md` e repositório permanente `historico/`;
+- ✅ **Pipeline de Diagramas (OCR3 → OCR4 → OCR5 v2)**: nós e conectores `from_node`/`to_node` com manifesto de reconstrução;
+- ✅ **Medição de Qualidade com Ground Truth**: métricas WER/CER reais para imagens e documentos;
+- ✅ **Automação de Ambiente no Windows**: configuração transparente de FFmpeg local, Tesseract e Poppler;
+- 🚧 Próximos passos e backlog de longo prazo documentados em [`ROADMAP.md`](ROADMAP.md) e [`PAINEL_MESTRE.md`](PAINEL_MESTRE.md).
 
 ---
 

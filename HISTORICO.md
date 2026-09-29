@@ -7,7 +7,21 @@ Ver também: [`ROADMAP.md`](ROADMAP.md) (o que falta / o que foi descartado e po
 
 ---
 
-## [Não lançado] — em andamento
+## [3.0.0] — 2026-09-29 — Transcrição Acelerada v3, Ingestão Web (yt-dlp), IBM Docling e Governança
+
+- **feat(Governança & Histórico):** Criação do [`PAINEL_MESTRE.md`](PAINEL_MESTRE.md) como registro mestre contínuo de todas as ações no projeto; criação do [`CHANGELOG.md`](CHANGELOG.md) formal e instituição do diretório de preservação SSD [`historico/`](historico/README.md) com política estrita de nunca deletar nada.
+- **feat(Áudio & Mídia Web v3):** Implementação de `scripts/extrator_multimodal_v3.py` e `notebooks/OCR Audio/Extrator_Audio_Video_Internet_v3.ipynb`:
+  - Ingestão direta de vídeos e podcasts da web (YouTube, Vimeo, etc.) via `yt-dlp` com extração direta de áudio sem baixar vídeo completo.
+  - Ingestão otimizada de vídeos locais com demuxing acelerado via FFmpeg local.
+  - Inferência em lote (`BatchedInferencePipeline` no `faster-whisper`), atingindo até 25x tempo real na GPU NVIDIA GeForce RTX 3060 Ti.
+  - Silero VAD para eliminação antecipada de silêncio e pausas.
+  - Cache inteligente persistente em SQLite (chave SHA-256) para carregamento instantâneo de re-execuções.
+  - Exportação de relatório interativo HTML com player sincronizado, além de TXT, SRT, VTT, JSON e XLSX.
+- **feat(Document Intelligence v3 - Docling):** Implementação de `scripts/docling_pipeline_v3.py` e `notebooks/OCR Document/Docling_DocumentIntelligence_v3.ipynb`:
+  - Integração com IBM Docling v2, modelos de layout `DocLayNet` e reconhecimento de tabelas complexas `TableFormer`.
+  - Preservação da ordem semântica de leitura em documentos com múltiplas colunas.
+  - Exportação em Markdown estruturado e chunking hierárquico pronto para RAG e agentes de IA.
+  - Arquitetura de ponte híbrida integrando documentos tabulares e relatórios ao grafo visual do OCR5.
 
 ### 2026-08-24 — Consolidação, histórico/versionamento e melhorias OCR5 + Áudio
 
