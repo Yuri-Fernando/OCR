@@ -38,4 +38,7 @@ ocr4_output/
 ocr5_output/
 downloads_web/
 render/
+central_entrada/
+central_saida/
+saida_diagramas/
 *.sqlite

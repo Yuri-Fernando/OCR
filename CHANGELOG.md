@@ -7,6 +7,19 @@ e este projeto adere ao versionamento semântico e por gerações de arquivos (`
 
 ---
 
+## [Não lançado]
+
+### Adicionado
+- **Central Cognitiva v3** (`scripts/central_cognitiva_v3.py`) para monitoramento de pasta, roteamento por tipo, fila auditável em SQLite e deduplicação por SHA-256.
+- **Exportador de diagramas v3** (`scripts/manifest_to_diagram.py`) para Mermaid, Markdown, draw.io e BPMN 2.0 a partir do manifesto estrutural.
+- **Suíte de testes v3** (`tests/test_v3_components.py`) cobrindo exportadores, persistência SQLite e classificação de entradas.
+
+### Alterado
+- README reestruturado no formato de portfólio, com arquitetura unificada, início rápido, validação local e limites explícitos.
+- URL canônica do projeto alterada para `Yuri-Fernando/OCR`.
+
+---
+
 ## [3.0.0] - 2026-09-29
 
 ### Adicionado
