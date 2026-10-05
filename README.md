@@ -1,129 +1,284 @@
-# OCR — Document Intelligence e Transcrição Local
+# 🔍 OCR — Document Intelligence, Diagramas e Transcrição Local
 
-Pipeline multimodal em Python para transformar documentos, diagramas, áudio e vídeo em conteúdo estruturado, pesquisável e reutilizável por automações e agentes de IA.
+### Python · OpenCV · Tesseract · IBM Docling · faster-whisper · BPMN · Mermaid · draw.io
+
+Pipeline multimodal para transformar documentos, fluxogramas, áudio, vídeo e mídias web em conteúdo estruturado, pesquisável e reutilizável por automações, análise de dados, RAG e agentes de IA.
 
 ![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)
 ![Status](https://img.shields.io/badge/status-P%26D-f59e0b)
 ![Processing](https://img.shields.io/badge/processing-local-16a34a)
 ![Tests](https://img.shields.io/badge/tests-6%20passing-16a34a)
 
-> Projeto de pesquisa e desenvolvimento. Os pipelines funcionam localmente e preservam os arquivos de entrada, mas ainda não constituem um serviço de produção com instalação reproduzível e suporte a todos os layouts.
+## Status
 
-## O problema
+🟡 **Em desenvolvimento — projeto de pesquisa e engenharia experimental**
 
-Documentos digitalizados, fluxogramas, reuniões e vídeos normalmente chegam como arquivos sem estrutura diretamente aproveitável. Extrair apenas texto não preserva relações visuais, hierarquia, ordem de leitura, timestamps ou conexões entre etapas de um processo.
+| Área | Estado atual |
+|---|---|
+| OCR e análise estrutural | Implementados em gerações OCR3, OCR4 e OCR5 |
+| Document AI | CLI e notebook Docling v3 implementados |
+| Transcrição local | Gerações Whisper v1, faster-whisper v2 e multimodal v3 preservadas |
+| Diagramas editáveis | Exportação Mermaid, draw.io e BPMN 2.0 implementada |
+| Orquestração | Central local com folder watcher, SQLite e deduplicação SHA-256 |
+| Validação leve | 6 testes locais aprovados com Python 3.10 |
+| Benchmark público | Ainda não realizado |
+| Empacotamento reproduzível | Pendente; ainda não há lockfile consolidado |
 
-Este projeto pesquisa uma camada local de Document Intelligence capaz de:
+> O projeto já contém componentes executáveis, mas não é apresentado como serviço pronto para produção. Modelos, GPU, drivers, rede, documentos reais e pipelines pesados têm requisitos próprios descritos nas limitações.
 
-- extrair texto, layout, tabelas, nós e conectores de documentos;
-- converter fluxogramas em manifestos JSON e diagramas editáveis;
-- transcrever áudio, vídeo e mídias web com timestamps;
-- rotear arquivos automaticamente para o pipeline adequado;
-- manter fila, histórico e deduplicação por hash sem depender de uma API externa.
+## Descrição / contexto
 
-## Origem e evolução
+Documentos digitalizados, fluxogramas, apresentações, reuniões e vídeos normalmente chegam como arquivos sem estrutura diretamente aproveitável. Extrair apenas texto não preserva relações visuais, hierarquia, ordem de leitura, tabelas, timestamps ou conexões entre etapas de um processo.
 
-O repositório começou como um notebook de OCR com Tesseract e evoluiu em gerações preservadas lado a lado:
+O OCR pesquisa uma camada local de **Document Intelligence e Speech Processing** capaz de:
 
-1. **OCR3:** pipeline base e reconstrução visual com `docflow`.
-2. **OCR4:** OCR por região, DPI elevado e fusão Tesseract + EasyOCR.
-3. **OCR5:** detecção de nós e conectores, semântica BPMN e manifesto JSON v3.
-4. **Docling v3:** layout profundo, tabelas e chunking semântico para RAG.
-5. **Central Cognitiva v3:** entrada única para documentos, mídia local e links web.
-6. **Diagram Exporter v3:** saída editável em Mermaid, draw.io e BPMN 2.0.
+- extrair texto, layout, tabelas, nós e conectores;
+- reconstruir documentos e processos em formatos editáveis;
+- transcrever áudio, vídeo e fontes web com timestamps;
+- produzir contratos estruturados para sistemas downstream;
+- rotear entradas automaticamente para o pipeline adequado;
+- manter histórico, fila e deduplicação sem depender de uma API paga.
 
-As decisões e marcos permanecem documentados em [CHANGELOG.md](CHANGELOG.md), [HISTORICO.md](HISTORICO.md), [PAINEL_MESTRE.md](PAINEL_MESTRE.md) e [ROADMAP.md](ROADMAP.md).
+## 🌱 Como nasceu
 
-## Arquitetura
+O repositório começou como um notebook para OCR de PDFs digitalizados com Tesseract. A necessidade de preservar estrutura visual levou à criação do docflow, dos detectores OCR3–OCR5 e de um manifesto intermediário. Em paralelo, a trilha de áudio evoluiu do Whisper original para faster-whisper com aceleração e ingestão web.
+
+Essa evolução originou quatro frentes integradas:
+
+1. **OCR e visão computacional:** texto, formas, cores, regiões e conectores.
+2. **Document AI:** layout profundo, tabelas e ordem de leitura com Docling.
+3. **Audio Intelligence:** transcrição, legendas, timestamps e relatórios.
+4. **Reconstrução e automação:** manifestos, diagramas editáveis e central de processamento.
+
+As gerações continuam lado a lado para preservar experimentos reproduzíveis e decisões técnicas.
+
+## 🎯 Objetivos
+
+- Processar documentos que não possuem camada de texto confiável.
+- Preservar estrutura, posição e relações visuais além do OCR textual.
+- Converter fluxogramas em grafos com nós, conectores e semântica preliminar BPMN.
+- Extrair tabelas e conteúdo hierárquico para análise e RAG.
+- Transcrever mídia local sem enviar o conteúdo a serviços de nuvem.
+- Gerar saídas abertas e interoperáveis.
+- Medir qualidade com confiança, ground truth, WER e CER.
+- Manter um laboratório versionado para comparar técnicas tradicionais e modelos modernos.
+
+## 🔬 Linha de pesquisa e desenvolvimento
 
 ```text
-                     central_entrada/
-                            │
-                            ▼
-              ┌──────────────────────────┐
-              │ Central Cognitiva v3     │
-              │ tipo + SHA-256 + SQLite  │
-              └─────────────┬────────────┘
-                            │
-          ┌─────────────────┼─────────────────┐
-          ▼                 ▼                 ▼
-   PDF/DOCX/PPTX       Áudio/Vídeo       URL de mídia
-   Imagem/diagrama        local             web
-          │                 │                 │
-          ▼                 └────────┬────────┘
-   Docling + OCR5                   ▼
-   layout/tabelas/grafo      faster-whisper
-          │                  yt-dlp + FFmpeg
-          ▼                         │
-   manifesto JSON                   ▼
-          │              TXT/SRT/VTT/JSON/XLSX/HTML
-          ▼
- Mermaid / draw.io / BPMN
+Aquisição local
+      ↓
+OCR / Speech-to-Text
+      ↓
+Layout, regiões e relações
+      ↓
+Representação intermediária estruturada
+      ↓
+Métricas e validação
+      ↓
+Exportação / reconstrução / RAG
+      ↓
+Automação de workflows e agentes de IA
 ```
 
-A orquestração usa apenas caminhos locais. A central monitora uma pasta, aguarda a cópia terminar, identifica o tipo do arquivo, registra o job em SQLite e evita reprocessar conteúdo já concluído com o mesmo SHA-256.
+O foco não é somente reconhecer caracteres. O objetivo é investigar quanto da estrutura original pode ser recuperada, validada e convertida para formatos que continuem úteis depois da extração.
 
-## Módulos principais
+## 🏗️ Arquitetura geral
 
-| Módulo | Responsabilidade | Entradas | Saídas |
+```text
+                         FONTES DE ENTRADA
+       ┌────────────────────────┼────────────────────────┐
+       ▼                        ▼                        ▼
+ PDF · DOCX · PPTX        Áudio · Vídeo           URL de mídia
+ PNG · JPG · TIFF             local                   web
+       │                        │                        │
+       └───────────────┬────────┴──────────────┬─────────┘
+                       ▼                       │
+             ┌─────────────────────┐           │
+             │ Central Cognitiva   │           │
+             │ tipo · hash · fila  │           │
+             │ SQLite · watcher    │           │
+             └──────────┬──────────┘           │
+                        │                      │
+          ┌─────────────┴─────────────┐        │
+          ▼                           ▼        ▼
+ ┌──────────────────┐      ┌──────────────────────────┐
+ │ Document pipeline│      │ Multimodal transcription│
+ │ Docling / OCR5   │      │ FFmpeg / yt-dlp         │
+ │ OpenCV / docflow │      │ faster-whisper / VAD    │
+ └─────────┬────────┘      └────────────┬─────────────┘
+           │                            │
+           ▼                            ▼
+ Markdown · JSON · chunks       TXT · SRT · VTT · JSON
+ manifesto · render             XLSX · HTML interativo
+           │
+           ▼
+ Mermaid · draw.io · BPMN · PPTX · DOCX · SVG · PNG
+```
+
+### Princípios de projeto
+
+- **Local-first:** documentos e mídia local permanecem na máquina.
+- **Sem LLM obrigatório:** OCR, parsing, detecção e exportação funcionam sem API generativa.
+- **Representação intermediária:** o manifesto JSON desacopla extração e reconstrução.
+- **Fallbacks explícitos:** CPU/GPU, Tesseract/EasyOCR e watchdog/polling.
+- **Preservação de gerações:** arquivos funcionais não são sobrescritos durante mudanças arquiteturais.
+- **Saídas abertas:** Markdown, JSON, XML BPMN, Mermaid, draw.io, legendas e documentos Office.
+
+## ⚙️ Funcionamento
+
+### 1. Central Cognitiva
+
+A Central Cognitiva oferece um ponto de entrada comum para os pipelines:
+
+1. monitora uma pasta com watchdog ou polling;
+2. aguarda o arquivo ficar estável para evitar leitura durante a cópia;
+3. identifica documentos, imagens, áudio, vídeo ou arquivos contendo URL;
+4. calcula SHA-256 e consulta o histórico SQLite;
+5. registra o job como PENDING, PROCESSING, COMPLETED ou FAILED;
+6. delega ao CLI especializado;
+7. grava os artefatos em uma pasta por categoria e item.
+
+Extensões reconhecidas:
+
+| Categoria | Extensões |
+|---|---|
+| Documento/imagem | PDF, DOCX, PPTX, PNG, JPG, JPEG, TIFF, BMP, WEBP |
+| Áudio | MP3, WAV, M4A, AAC, FLAC, OGG, WMA |
+| Vídeo | MP4, MKV, AVI, MOV, WEBM, FLV, M4V |
+| Link web | URL, TXT ou LINK cuja primeira linha seja HTTP/HTTPS |
+
+### 2. Document Intelligence
+
+```text
+Documento
+   ↓
+Parsing / renderização
+   ↓
+OCR híbrido e pré-processamento
+   ↓
+Layout, tabelas, regiões e ordem de leitura
+   ↓
+Grafo visual: nós, conectores, fases e lanes
+   ↓
+Markdown · JSON · chunks · manifesto · render
+```
+
+- **Docling v3:** processa PDF, DOCX, PPTX e imagens; exporta Markdown estruturado, JSON e chunks para RAG.
+- **Fallback OCR:** usa Tesseract quando o stack Docling não está disponível.
+- **OCR5:** representa elementos visuais com coordenadas, dimensões, cores, texto, tipo semântico e confiança.
+- **docflow:** analisa imagem/PPTX/DOCX, salva analysis.json e pode renderizar ou exportar PPTX/DOCX.
+- **Métricas:** os notebooks OCR suportam comparação por WER, CER, fuzzy ratio e ground truth manual.
+
+### 3. Audio Intelligence
+
+```text
+Arquivo local ou URL
+   ↓
+yt-dlp / FFmpeg
+   ↓
+WAV temporário
+   ↓
+faster-whisper + CTranslate2
+   ↓
+VAD + batch quando disponível
+   ↓
+TXT · SRT · VTT · JSON · XLSX · HTML
+```
+
+O motor escolhe CUDA com float16 quando uma GPU compatível está disponível e usa CPU com int8 como fallback. O cache SQLite diferencia conteúdo por hash e evita transcrições idênticas, salvo quando a execução usa a opção de ignorar cache.
+
+### 4. Reconstrução de diagramas
+
+O exportador recebe um replication_manifest.json com nós e conectores e gera:
+
+- Mermaid em arquivo MMD;
+- Markdown contendo bloco Mermaid;
+- XML nativo draw.io/diagrams.net;
+- BPMN 2.0 com nós, sequence flows e informação gráfica.
+
+A Central tenta essa exportação depois do pipeline documental somente quando encontra um manifesto compatível na saída. O CLI Docling atual não produz esse manifesto sozinho; essa ponte permanece parcial e depende da saída OCR5.
+
+## 🧩 Evolução por geração
+
+### Documentos
+
+| Geração | Motor principal | Evolução | Situação |
 |---|---|---|---|
-| `scripts/central_cognitiva_v3.py` | Folder watcher, roteamento, fila e auditoria | documentos, mídia e arquivos com URL | saídas por categoria + SQLite |
-| `scripts/docling_pipeline_v3.py` | Document AI com layout, tabelas e chunks | PDF, DOCX, PPTX e imagens | Markdown, JSON e artefatos Docling |
-| `scripts/extrator_multimodal_v3.py` | Transcrição local e ingestão web | áudio, vídeo ou URL | TXT, SRT, VTT, JSON, XLSX e HTML |
-| `scripts/manifest_to_diagram.py` | Reconstrução editável de processos | `replication_manifest.json` | Mermaid, Markdown, draw.io e BPMN 2.0 |
-| `scripts/docflow.py` | Extração e renderização visual sem LLM | imagem, PPTX e DOCX | JSON, PPTX, DOCX, SVG e PNG |
-| `notebooks/` | Pesquisa reproduzível por geração | documentos e mídia | análises e artefatos experimentais |
-| `tests/test_v3_components.py` | Testes locais dos componentes v3 | manifestos e arquivos temporários | validação unitária e de integração leve |
-
-## Capacidades
-
-### Document Intelligence
-
-- Tesseract com modos PSM especializados e EasyOCR;
-- pré-processamento com OpenCV, Otsu, Sauvola, Canny, Hough e morfologia;
-- IBM Docling, DocLayNet e TableFormer para layout e tabelas;
-- detecção de nós, conectores, fases e relações `from_node`/`to_node`;
-- classificação semântica preliminar de elementos BPMN;
-- manifesto JSON com posição, dimensão, cor, texto e confiança;
-- métricas WER/CER e suporte a ground truth manual.
+| OCR3 | Tesseract + docflow | Otsu/Sauvola, análise visual e backtest | Preservado |
+| OCR4 | RegionOCR + EasyOCR | crop por nó, upscale LANCZOS, DPI 450 e manifesto v2 | Preservado |
+| OCR5 | OpenCV + Hough + regras BPMN | NodeDetector, ConnectorDetector e manifesto v3 | Preservado |
+| OCR5 v2 | OCR5 + paralelismo | from_node/to_node, ground truth e filtro de falsos positivos | Ativo |
+| Docling v3 | Docling + DocLayNet + TableFormer | layout, tabelas, reading order e chunks RAG | Recomendado para documentos gerais |
 
 ### Áudio, vídeo e web
 
-- `faster-whisper` com CTranslate2, processamento em lote e VAD;
-- execução em CPU ou aceleração NVIDIA CUDA quando disponível;
-- arquivos locais e URLs aceitas pelo `yt-dlp`;
-- timestamps por segmento/palavra e legendas SRT/VTT;
-- cache SQLite para evitar transcrições repetidas;
-- relatório HTML com player sincronizado.
+| Geração | Motor principal | Evolução | Situação |
+|---|---|---|---|
+| v1 | openai-whisper | fluxo sequencial e exportação básica | Preservado |
+| v2 | faster-whisper | CTranslate2, VAD e float16/int8 | Ativo |
+| v3 | faster-whisper batched + yt-dlp | mídia web, cache SHA-256 e relatório interativo | Recomendado |
 
-### Diagramas editáveis
+## 🧩 Módulos principais
 
-- Mermaid (`.mmd` e Markdown);
-- draw.io/diagrams.net (`.drawio` nativo);
-- BPMN 2.0 (`.bpmn` com informações gráficas);
-- preservação de coordenadas, dimensões, cores e conexões presentes no manifesto.
+| Módulo | Responsabilidade | Saídas principais |
+|---|---|---|
+| scripts/central_cognitiva_v3.py | watcher, roteamento, fila e auditoria | diretórios por job + SQLite |
+| scripts/docling_pipeline_v3.py | layout, tabelas, reading order e chunks | Markdown, JSON e chunks RAG |
+| scripts/extrator_multimodal_v3.py | mídia local/web e transcrição | TXT, SRT, VTT, JSON, XLSX e HTML |
+| scripts/manifest_to_diagram.py | reconstrução de processos | MMD, MD, draw.io e BPMN |
+| scripts/docflow.py | análise e reconstrução local sem LLM | JSON, PNG, SVG, PPTX e DOCX |
+| scripts/run_ocr3_backtest.py | pipeline OCR3 e comparação | artefatos OCR e métricas |
+| scripts/run_ocr4_superocr.py | OCR regional e EasyOCR | manifesto e relatórios |
+| scripts/gerar_ocr5_notebook.py | fonte versionável do notebook OCR5 v2 | notebook IPYNB |
+| notebooks/OCR Document | experimentos documentais por geração | análises e artefatos |
+| notebooks/OCR Audio | experimentos de transcrição por geração | transcrições e relatórios |
+| tests/test_v3_components.py | testes locais dos componentes v3 | validação unitária leve |
 
-## Estrutura do repositório
+Os scripts gerar_*.py restantes preservam estudos de reconstrução de apresentações, fluxos, organogramas e shapes editáveis que serviram como casos de desenvolvimento do pipeline.
 
-```text
-OCR/
-├── notebooks/
-│   ├── OCR Document/       # OCR3, OCR4, OCR5, Docling e DocContext
-│   └── OCR Audio/          # Whisper original, faster-whisper e multimodal v3
-├── scripts/                # CLIs, orquestração e geradores
-├── tests/                  # testes locais dos componentes v3
-├── historico/              # snapshots e anotações preservadas
-├── ffmpeg_bin/             # FFmpeg local usado pelo fluxo Windows
-├── poppler_bin/            # Poppler local usado pelo fluxo Windows
-├── CHANGELOG.md
-├── HISTORICO.md
-├── PAINEL_MESTRE.md
-└── ROADMAP.md
-```
+## 🛠️ Tecnologias
 
-Dados pessoais, entradas, bancos SQLite, caches e saídas de processamento são excluídos pelo `.gitignore`.
+| Camada | Tecnologias |
+|---|---|
+| Linguagem e experimentação | Python 3.10, Jupyter Notebook |
+| OCR | Tesseract, pytesseract, EasyOCR |
+| Visão computacional | OpenCV, Pillow, NumPy, scikit-image |
+| Document AI | IBM Docling, DocLayNet, TableFormer |
+| PDF e Office | Poppler, pdf2image, pdfplumber, PyMuPDF, python-pptx, python-docx |
+| Transcrição | faster-whisper, openai-whisper, CTranslate2, Silero VAD |
+| Mídia | FFmpeg, imageio-ffmpeg, yt-dlp |
+| Dados e métricas | pandas, openpyxl, jiwer, rapidfuzz, SQLite |
+| Renderização | matplotlib, reportlab, SVG, HTML |
+| Diagramas | Mermaid, draw.io XML, BPMN 2.0 XML |
+| Aceleração opcional | PyTorch, NVIDIA CUDA, float16 |
 
-## Início rápido
+## 📦 Contratos de saída
+
+| Pipeline | Artefato | Uso downstream |
+|---|---|---|
+| Docling | Markdown estruturado | leitura humana, indexação e RAG |
+| Docling | JSON hierárquico | integração programática |
+| Docling | chunks RAG em JSON | embeddings e recuperação |
+| OCR5 | manifesto estrutural | reconstrução e análise de grafos |
+| docflow | analysis.json | renderização e exportação desacopladas |
+| Transcrição | TXT/SRT/VTT | texto e legendas |
+| Transcrição | JSON/XLSX | análise temporal e automação |
+| Transcrição | HTML | revisão com player sincronizado |
+| Diagram exporter | MMD/draw.io/BPMN | edição e interoperabilidade |
+
+## ⚡ Quickstart
+
+### Requisitos
+
+- Windows 10/11 ou ambiente compatível com Python;
+- Python 3.10 de 64 bits;
+- espaço para modelos e artefatos;
+- Tesseract/Poppler para os fluxos OCR clássicos;
+- FFmpeg para mídia;
+- GPU NVIDIA e CUDA apenas para aceleração, não como requisito universal.
+
+O repositório ainda não possui um requirements.txt ou lockfile único porque as gerações preservadas usam stacks diferentes. Os notebooks incluem células de preparação, mas recomenda-se instalar somente as dependências do pipeline escolhido.
 
 ### 1. Clone
 
@@ -132,55 +287,7 @@ git clone https://github.com/Yuri-Fernando/OCR.git
 Set-Location OCR
 ```
 
-O projeto foi desenvolvido com **Python 3.10 no Windows**. As dependências variam por pipeline e ainda não há um lockfile único; os notebooks mantêm suas células de preparação de ambiente.
-
-### 2. Exporte um manifesto para formatos editáveis
-
-Este caminho usa somente a biblioteca padrão do Python:
-
-```powershell
-py -3.10 scripts/manifest_to_diagram.py caminho/replication_manifest.json `
-  --saida saida_diagramas `
-  --nome processo_reconstruido
-```
-
-### 3. Execute a central uma vez
-
-Coloque os arquivos em `central_entrada/` e execute:
-
-```powershell
-py -3.10 scripts/central_cognitiva_v3.py `
-  --watch-dir central_entrada `
-  --out-dir central_saida `
-  --run-once
-```
-
-Para manter o monitoramento ativo, retire `--run-once`. O pacote `watchdog` habilita eventos em tempo real; sem ele, a central usa polling. Use `--force` apenas quando quiser ignorar a deduplicação por hash.
-
-### 4. Use os CLIs especializados
-
-```powershell
-# Documento
-py -3.10 scripts/docling_pipeline_v3.py documento.pdf --saida saida_docling
-
-# Áudio, vídeo ou URL
-py -3.10 scripts/extrator_multimodal_v3.py entrada.mp4 `
-  --modelo medium `
-  --saida saida_transcricao
-```
-
-Docling, OCR, transcrição e ingestão web exigem suas dependências opcionais, modelos e binários. A primeira execução pode baixar modelos; URLs dependem da rede e das regras da plataforma de origem.
-
-### 5. Explore os notebooks
-
-- Documentos gerais: `notebooks/OCR Document/Docling_DocumentIntelligence_v3.ipynb`
-- Fluxogramas BPMN: `notebooks/OCR Document/OCR5_DocumentIntelligence_Profissional_v2.ipynb`
-- Áudio, vídeo e web: `notebooks/OCR Audio/Extrator_Audio_Video_Internet_v3.ipynb`
-- Áudio local: `notebooks/OCR Audio/Extrator_Audio_Profissional_v2.ipynb`
-
-## Validação local
-
-Executado em Windows com Python 3.10:
+### 2. Valide os componentes leves
 
 ```powershell
 py -3.10 -m py_compile `
@@ -191,45 +298,309 @@ py -3.10 -m py_compile `
 py -3.10 -m unittest discover -s tests -v
 ```
 
-Resultado atual: **6 testes aprovados**. A suíte cobre:
+### 3. Converta um manifesto em diagramas editáveis
 
+Esse caminho usa somente a biblioteca padrão do Python:
+
+```powershell
+py -3.10 scripts/manifest_to_diagram.py caminho/replication_manifest.json `
+  --saida saida_diagramas `
+  --nome processo_reconstruido
+```
+
+Arquivos esperados:
+
+```text
+saida_diagramas/
+├── processo_reconstruido.mmd
+├── processo_reconstruido_mermaid.md
+├── processo_reconstruido.drawio
+└── processo_reconstruido.bpmn
+```
+
+### 4. Analise ou reconstrua com docflow
+
+```powershell
+# Analisa e produz analysis.json
+py -3.10 scripts/docflow.py analyze entrada.png --out saida_docflow --render
+
+# Pipeline completo: análise, render, PPTX e DOCX
+py -3.10 scripts/docflow.py process entrada.pptx --out saida_docflow
+
+# Renderiza uma análise já existente
+py -3.10 scripts/docflow.py render saida_docflow/analysis.json --out render
+
+# Exportações individuais
+py -3.10 scripts/docflow.py export-pptx saida_docflow/analysis.json --out reconstruido.pptx
+py -3.10 scripts/docflow.py export-docx saida_docflow/analysis.json --out reconstruido.docx
+```
+
+### 5. Processe um documento com Docling
+
+```powershell
+py -3.10 scripts/docling_pipeline_v3.py documento.pdf `
+  --saida saida_docling `
+  --ocr tesseract
+```
+
+As opções de OCR são tesseract e easyocr. O pipeline tenta usar Docling e possui fallback textual, mas a instalação dos modelos e bibliotecas de Document AI deve existir no ambiente.
+
+### 6. Transcreva áudio, vídeo ou mídia web
+
+```powershell
+# Arquivo local
+py -3.10 scripts/extrator_multimodal_v3.py entrevista.mp4 `
+  --modelo medium `
+  --idioma pt `
+  --saida saida_transcricao
+
+# URL aceita pelo yt-dlp
+py -3.10 scripts/extrator_multimodal_v3.py "https://exemplo/video" `
+  --modelo medium `
+  --saida saida_transcricao
+
+# Reprocessar sem consultar o cache
+py -3.10 scripts/extrator_multimodal_v3.py entrevista.mp4 --no-cache
+```
+
+Modelos disponíveis pelo CLI: tiny, small, medium e large-v3. A primeira execução pode baixar pesos; fontes web dependem de conexão e das regras da plataforma.
+
+### 7. Use a Central Cognitiva
+
+Coloque os arquivos em central_entrada e execute uma varredura:
+
+```powershell
+py -3.10 scripts/central_cognitiva_v3.py `
+  --watch-dir central_entrada `
+  --out-dir central_saida `
+  --modelo medium `
+  --run-once
+```
+
+Para manter o monitoramento ativo, retire --run-once. O pacote watchdog ativa eventos de filesystem; sem ele, o processo usa polling. A opção --force ignora a deduplicação por hash.
+
+### 8. Explore os notebooks
+
+| Objetivo | Notebook recomendado |
+|---|---|
+| Documento geral e tabelas | notebooks/OCR Document/Docling_DocumentIntelligence_v3.ipynb |
+| Fluxogramas e BPMN | notebooks/OCR Document/OCR5_DocumentIntelligence_Profissional_v2.ipynb |
+| Comparação OCR3 | notebooks/OCR Document/OCR3_Pipeline_Profissional.ipynb |
+| Comparação OCR4 | notebooks/OCR Document/OCR4_SuperOCR_Profissional.ipynb |
+| Áudio, vídeo e web | notebooks/OCR Audio/Extrator_Audio_Video_Internet_v3.ipynb |
+| Áudio local | notebooks/OCR Audio/Extrator_Audio_Profissional_v2.ipynb |
+
+## 🧪 Validação
+
+### Verificado nesta revisão
+
+- compilação dos dois componentes v3 e da suíte de testes;
+- 6 testes aprovados com Python 3.10;
 - geração Mermaid;
-- XML draw.io válido;
-- XML BPMN válido;
-- escrita dos quatro formatos de exportação;
-- CRUD e estatísticas da fila SQLite;
-- classificação de documentos, mídia e URLs.
+- XML draw.io sintaticamente válido;
+- XML BPMN sintaticamente válido;
+- escrita dos quatro formatos do exportador;
+- CRUD, transições e estatísticas da fila SQLite;
+- classificação de documentos, mídia e arquivos com URL;
+- existência dos links locais do README;
+- sincronização do commit local com origin/main.
 
-Esta validação não executa modelos Docling/Whisper, não baixa pesos, não acessa mídias web e não mede desempenho de GPU.
+### Não verificado nesta revisão
 
-## Limitações conhecidas
+- download e inferência dos modelos Docling;
+- execução completa de Tesseract/EasyOCR em documentos reais;
+- transcrição Whisper em CPU ou GPU;
+- CUDA, CTranslate2 e drivers NVIDIA;
+- ingestão real por yt-dlp;
+- fidelidade visual dos formatos reconstruídos em ferramentas externas;
+- notebooks executados de ponta a ponta;
+- desempenho histórico registrado para a RTX 3060 Ti.
 
-- não existe ainda `requirements.txt`, `pyproject.toml` ou lockfile consolidado;
-- os notebooks preservam gerações históricas e podem exigir ambientes diferentes;
-- OCR varia com resolução, ruído, idioma e complexidade do layout;
-- conectores curvos, sobrepostos ou com múltiplos cotovelos ainda desafiam a heurística Hough;
-- a classificação BPMN usa regras e vocabulário limitado, não um classificador treinado;
-- formatos exportados refletem a qualidade do manifesto de entrada;
-- aceleração CUDA, desempenho informado nos experimentos e ingestão web dependem de hardware, drivers, modelos e rede;
-- a central é uma automação local de P&D, sem autenticação, API, isolamento de jobs ou garantias de serviço.
+Os registros do projeto relatam ganhos expressivos do faster-whisper batched no hardware original, mas esses números devem ser tratados como observação experimental, não como benchmark reproduzido ou garantia de desempenho.
 
-## Roadmap
+## 📊 Resultado atual
 
-Prioridades atuais:
+O repositório entrega hoje:
 
-- consolidar dependências e instalação reproduzível;
-- ampliar os testes de integração com fixtures públicas;
-- adicionar benchmark público para OCR, layout e diagramas;
-- melhorar conectores e classificação semântica;
-- comparar WhisperX e Distil-Whisper;
-- detectar diferenças entre versões de manifestos;
-- evoluir a reconstrução ponta a ponta preservando fidelidade visual.
+- uma trilha completa de evolução de OCR tradicional para Document AI;
+- um manifesto estrutural para representar diagramas;
+- exportação independente para três ecossistemas de diagramas;
+- transcrição multimodal com cache e seis formatos de saída;
+- uma central local que unifica roteamento, auditoria e deduplicação;
+- CLIs para uso fora do Jupyter;
+- notebooks para exploração e comparação;
+- documentação histórica e roadmap rastreável;
+- testes leves que não exigem modelo, câmera, GPU ou rede.
 
-O backlog completo, com justificativas e itens descartados, está em [ROADMAP.md](ROADMAP.md).
+O resultado mais importante é a separação entre **extração**, **representação estruturada** e **exportação**. Isso permite evoluir cada etapa sem acoplar toda a solução a um único motor.
 
-## Versionamento por geração
+## 🚀 Aplicações
 
-Notebooks e scripts funcionais não são sobrescritos durante mudanças arquiteturais. Novas gerações recebem sufixos como `_v2` e `_v3`; o Git preserva o histórico fino, enquanto os arquivos preservam experimentos reproduzíveis lado a lado.
+### Digitalização e arquivo
+
+- tornar PDFs escaneados pesquisáveis;
+- extrair conteúdo de formulários e relatórios;
+- organizar acervos documentais locais;
+- converter tabelas em dados analisáveis.
+
+### Engenharia de processos
+
+- recuperar fluxogramas rasterizados;
+- mapear nós e relações de processos;
+- criar uma base editável em Mermaid, draw.io ou BPMN;
+- comparar versões futuras de manifestos.
+
+### Pesquisa e conhecimento
+
+- preparar documentos para RAG;
+- gerar chunks com contexto documental;
+- produzir corpus estruturado para análise;
+- transcrever entrevistas, aulas, reuniões e webinars.
+
+### Automação local
+
+- monitorar uma pasta de entrada;
+- classificar e encaminhar arquivos;
+- evitar processamento duplicado;
+- registrar status e duração dos jobs em SQLite.
+
+## 📁 Estrutura do repositório
+
+```text
+OCR/
+├── notebooks/
+│   ├── OCR Document/
+│   │   ├── Docling_DocumentIntelligence_v3.ipynb
+│   │   ├── OCR5_DocumentIntelligence_Profissional_v2.ipynb
+│   │   ├── OCR5_DocumentIntelligence_Profissional.ipynb
+│   │   ├── OCR4_SuperOCR_Profissional.ipynb
+│   │   ├── OCR3_Pipeline_Profissional.ipynb
+│   │   └── DocContextEngine.ipynb
+│   └── OCR Audio/
+│       ├── Extrator_Audio_Video_Internet_v3.ipynb
+│       ├── Extrator_Audio_Profissional_v2.ipynb
+│       ├── Extrator_Audio_Profissional.ipynb
+│       └── Extrator_OCR_Profissional.ipynb
+├── scripts/
+│   ├── central_cognitiva_v3.py
+│   ├── docling_pipeline_v3.py
+│   ├── extrator_multimodal_v3.py
+│   ├── manifest_to_diagram.py
+│   ├── docflow.py
+│   ├── run_ocr3_backtest.py
+│   ├── run_ocr4_superocr.py
+│   ├── gerar_ocr5_notebook.py
+│   └── gerar_*.py
+├── tests/
+│   └── test_v3_components.py
+├── historico/
+│   ├── README.md
+│   ├── anotacoes_originais/
+│   └── snapshots/
+├── ffmpeg_bin/
+├── poppler_bin/
+├── CHANGELOG.md
+├── HISTORICO.md
+├── PAINEL_MESTRE.md
+├── ROADMAP.md
+└── README.md
+```
+
+Diretórios de entrada, saída, caches, bancos SQLite, ambientes virtuais, anotações locais e dados pessoais são excluídos pelo .gitignore.
+
+## 🧱 Versionamento por geração
+
+Este laboratório não sobrescreve deliberadamente notebooks funcionais ao mudar de arquitetura. Novas gerações recebem sufixos como _v2 e _v3.
+
+O Git continua sendo a fonte do histórico fino, enquanto a preservação lado a lado permite:
+
+- comparar decisões de implementação;
+- reproduzir experimentos antigos;
+- demonstrar a evolução dos motores;
+- manter um fallback conhecido durante pesquisa.
+
+O notebook OCR5 v2 é gerado por scripts/gerar_ocr5_notebook.py. Para alterá-lo, edite o gerador e regenere o IPYNB, evitando mudanças manuais difíceis de revisar.
+
+## ⚠️ Limitações e uso responsável
+
+### Engenharia
+
+- não há arquivo único de dependências ou lockfile;
+- algumas células de notebook instalam pacotes dinamicamente;
+- binários Windows de FFmpeg e Poppler estão versionados e aumentam o tamanho do repositório;
+- a Central Cognitiva é local e single-host, sem Redis, workers distribuídos, API ou autenticação;
+- subprocessos capturam a saída em memória e ainda não possuem política avançada de retry;
+- os notebooks históricos podem exigir versões diferentes de bibliotecas.
+
+### Documentos
+
+- precisão depende de resolução, contraste, idioma, ruído e layout;
+- tabelas, fórmulas e múltiplas colunas dependem dos modelos Docling disponíveis;
+- conectores curvos, cruzados ou com múltiplos cotovelos desafiam a heurística Hough;
+- classificação BPMN é baseada em regras e vocabulário limitado;
+- a qualidade dos diagramas exportados depende da qualidade do manifesto;
+- docflow ainda não garante shapes 100% nativos e editáveis em todas as reconstruções.
+
+### Áudio e web
+
+- modelos maiores consomem mais memória e tempo;
+- CUDA exige combinação compatível de GPU, driver, PyTorch e CTranslate2;
+- CPU funciona como fallback, mas pode ser consideravelmente mais lenta;
+- URLs dependem da rede, do yt-dlp e das políticas da fonte;
+- transcrições podem conter erros, especialmente com ruído, sobreposição de vozes ou vocabulário especializado.
+
+### Privacidade e direitos
+
+- use apenas documentos e mídias que você tenha autorização para processar;
+- revise saídas antes de decisões críticas;
+- não trate OCR ou transcrição automática como prova sem conferência humana;
+- arquivos web podem estar sujeitos a direitos autorais e termos de uso.
+
+## 🗺️ Roadmap
+
+### Curto prazo
+
+- consolidar dependências por perfil de execução;
+- adicionar fixtures públicas e testes dos CLIs;
+- validar notebooks de ponta a ponta em ambiente limpo;
+- documentar instalação de Tesseract, Poppler, FFmpeg, Docling e CUDA;
+- corrigir ou isolar o hang histórico do EasyOCR no script OCR4 standalone.
+
+### Médio prazo
+
+- benchmark público de OCR, layout e diagramas;
+- teste de fidelidade visual para Mermaid, draw.io e BPMN;
+- detecção de diferenças entre versões de manifesto;
+- melhorar associação de conectores e nós;
+- comparar modelos Whisper destilados.
+
+### Longo prazo
+
+- detector treinado para diagramas, como YOLO ou DETR;
+- conectores baseados em modelo aprendido;
+- reconstrução ponta a ponta com shapes editáveis;
+- fila distribuída e observabilidade operacional;
+- integração segura com bancos vetoriais e agentes.
+
+O backlog detalhado, incluindo itens implementados, descartados e suas justificativas, está em [ROADMAP.md](ROADMAP.md).
+
+## 🔭 Visão de longo prazo
+
+A direção do projeto é uma plataforma local em que documentos e mídia entram por uma fila única e saem como evidências estruturadas, versionadas e interoperáveis. Nesse desenho, OCR e transcrição são apenas a primeira camada; o valor maior está na recuperação de relações, validação de qualidade e preparação segura para sistemas analíticos e agentes.
+
+## 📚 Documentação
+
+| Documento | Conteúdo |
+|---|---|
+| [CHANGELOG.md](CHANGELOG.md) | versões e mudanças notáveis |
+| [HISTORICO.md](HISTORICO.md) | evolução cronológica e decisões |
+| [PAINEL_MESTRE.md](PAINEL_MESTRE.md) | matriz de módulos, ambiente e registro mestre |
+| [ROADMAP.md](ROADMAP.md) | backlog priorizado e itens descartados |
+| [historico/README.md](historico/README.md) | política de preservação histórica |
+
+## Licença
+
+O repositório ainda não possui um arquivo LICENSE. Até que uma licença seja definida, consulte o autor antes de reutilizar ou redistribuir o código.
 
 ## Autor
 

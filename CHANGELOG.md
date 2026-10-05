@@ -15,7 +15,7 @@ e este projeto adere ao versionamento semântico e por gerações de arquivos (`
 - **Suíte de testes v3** (`tests/test_v3_components.py`) cobrindo exportadores, persistência SQLite e classificação de entradas.
 
 ### Alterado
-- README reestruturado no formato de portfólio, com arquitetura unificada, início rápido, validação local e limites explícitos.
+- README ampliado no padrão dos projetos de portfólio, com contexto, objetivos, arquitetura, funcionamento por pipeline, evolução por geração, tecnologias, contratos de saída, quickstart, validação, aplicações, limites e roadmap.
 - URL canônica do projeto alterada para `Yuri-Fernando/OCR`.
 
 ---
