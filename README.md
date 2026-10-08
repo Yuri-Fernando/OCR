@@ -188,6 +188,25 @@ TXT · SRT · VTT · JSON · XLSX · HTML
 
 O motor escolhe CUDA com float16 quando uma GPU compatível está disponível e usa CPU com int8 como fallback. O cache SQLite diferencia conteúdo por hash e evita transcrições idênticas, salvo quando a execução usa a opção de ignorar cache.
 
+**Áudio ruidoso (v4).** Para gravações de celular em sala (fala distante, várias pessoas, ventilação), o `extrator_audio_v4.py` acrescenta uma etapa de processamento digital de sinais antes do reconhecimento e uma de verificação depois:
+
+```text
+Diagnóstico DSP (RMS por segundo em dBFS, SNR estimado, crest factor, PSD piso × fala por banda, picos tonais)
+   ↓
+Tratamento FFmpeg "voz": passa-alta 100 Hz → compressor 4:1 → limitador
+   ↓
+faster-whisper large-v3 com decodificação anti-alucinação
+(sem condicionar no texto anterior, fallback de temperatura, limiar de compressão, VAD calibrado)
+   ↓
+Confiança por palavra + detector de repetição/caixa-alta → trechos duvidosos marcados com [?]
+   ↓
+2ª passada só nas regiões duvidosas a partir de cadeias alternativas (fica a de maior confiança)
+   ↓
+TXT com tempo · TXT corrido · SRT · VTT · JSON (com palavras) · XLSX com confiança
+```
+
+O compressor ajuda porque o Whisper limita o espectrograma a 8 dB abaixo do pico de cada janela de 30 s: um transiente forte "apaga" a fala baixa da mesma janela. Na gravação usada para calibrar, a redução de ruído espectral (`afftdn`) e a normalização dinâmica agressiva (`dynaudnorm`) **pioraram** o reconhecimento e ficaram só como opções de comparação.
+
 ### 4. Reconstrução de diagramas
 
 O exportador recebe um replication_manifest.json com nós e conectores e gera:
@@ -217,7 +236,8 @@ A Central tenta essa exportação depois do pipeline documental somente quando e
 |---|---|---|---|
 | v1 | openai-whisper | fluxo sequencial e exportação básica | Preservado |
 | v2 | faster-whisper | CTranslate2, VAD e float16/int8 | Ativo |
-| v3 | faster-whisper batched + yt-dlp | mídia web, cache SHA-256 e relatório interativo | Recomendado |
+| v3 | faster-whisper batched + yt-dlp | mídia web, cache SHA-256 e relatório interativo | Recomendado para mídia web |
+| v4 | faster-whisper large-v3 + DSP FFmpeg | diagnóstico de sinal, tratamento de voz, confiança por palavra, refinamento em 2 passadas, modelo carregado uma vez | Recomendado para áudio local ruidoso |
 
 ## 🧩 Módulos principais
 
@@ -226,6 +246,7 @@ A Central tenta essa exportação depois do pipeline documental somente quando e
 | scripts/central_cognitiva_v3.py | watcher, roteamento, fila e auditoria | diretórios por job + SQLite |
 | scripts/docling_pipeline_v3.py | layout, tabelas, reading order e chunks | Markdown, JSON e chunks RAG |
 | scripts/extrator_multimodal_v3.py | mídia local/web e transcrição | TXT, SRT, VTT, JSON, XLSX e HTML |
+| scripts/extrator_audio_v4.py | diagnóstico DSP, tratamento de voz e transcrição com confiança | TXT com tempo, TXT, SRT, VTT, JSON e XLSX |
 | scripts/manifest_to_diagram.py | reconstrução de processos | MMD, MD, draw.io e BPMN |
 | scripts/docflow.py | análise e reconstrução local sem LLM | JSON, PNG, SVG, PPTX e DOCX |
 | scripts/run_ocr3_backtest.py | pipeline OCR3 e comparação | artefatos OCR e métricas |
@@ -234,6 +255,7 @@ A Central tenta essa exportação depois do pipeline documental somente quando e
 | notebooks/OCR Document | experimentos documentais por geração | análises e artefatos |
 | notebooks/OCR Audio | experimentos de transcrição por geração | transcrições e relatórios |
 | tests/test_v3_components.py | testes locais dos componentes v3 | validação unitária leve |
+| tests/test_extrator_audio_v4.py | DSP com sinal sintético, heurísticas de confiança e exportação v4 (sem GPU) | validação unitária leve |
 
 Os scripts gerar_*.py restantes preservam estudos de reconstrução de apresentações, fluxos, organogramas e shapes editáveis que serviram como casos de desenvolvimento do pipeline.
 
@@ -365,6 +387,22 @@ py -3.10 scripts/extrator_multimodal_v3.py entrevista.mp4 --no-cache
 
 Modelos disponíveis pelo CLI: tiny, small, medium e large-v3. A primeira execução pode baixar pesos; fontes web dependem de conexão e das regras da plataforma.
 
+Para gravação local ruidosa (reunião, celular, sala com eco), use o v4:
+
+```powershell
+# diagnóstico DSP + tratamento "voz" + large-v3 + refinamento dos trechos duvidosos
+py -3.10 scripts/extrator_audio_v4.py "tessdata/reuniao.mp4" --diagnostico
+
+# testar só um trecho, sem tratamento, com o modelo turbo em lote (mais rápido)
+py -3.10 scripts/extrator_audio_v4.py "tessdata/reuniao.mp4" --inicio 0 --duracao 180 `
+  --tratamento nenhum --modelo large-v3-turbo --modo rapido
+
+# contexto opcional de vocabulário (nomes próprios, siglas)
+py -3.10 scripts/extrator_audio_v4.py audio.m4a --prompt "Reunião sobre varejo, ruptura e estoque."
+```
+
+Opções de tratamento: `nenhum`, `voz` (padrão), `voz_denoise`, `voz_forte`. As saídas nunca sobrescrevem execuções anteriores (sufixo `_v4`, `_v4_2`...).
+
 ### 7. Use a Central Cognitiva
 
 Coloque os arquivos em central_entrada e execute uma varredura:
@@ -388,7 +426,9 @@ Para manter o monitoramento ativo, retire --run-once. O pacote watchdog ativa ev
 | Comparação OCR3 | notebooks/OCR Document/OCR3_Pipeline_Profissional.ipynb |
 | Comparação OCR4 | notebooks/OCR Document/OCR4_SuperOCR_Profissional.ipynb |
 | Áudio, vídeo e web | notebooks/OCR Audio/Extrator_Audio_Video_Internet_v3.ipynb |
-| Áudio local | notebooks/OCR Audio/Extrator_Audio_Profissional_v2.ipynb |
+| Áudio local ruidoso (testes de sinal, modelo, tratamento e comparação) | notebooks/OCR Audio/Extrator_Audio_Profissional_v4.ipynb |
+| Áudio local (fluxo v2 com barra de progresso) | notebooks/OCR Audio/Extrator_Audio_Profissional_v3.ipynb |
+| Áudio local (fluxo v2 original) | notebooks/OCR Audio/Extrator_Audio_Profissional_v2.ipynb |
 
 ## 🧪 Validação
 
@@ -417,6 +457,16 @@ Para manter o monitoramento ativo, retire --run-once. O pacote watchdog ativa ev
 - desempenho histórico registrado para a RTX 3060 Ti.
 
 Os registros do projeto relatam ganhos expressivos do faster-whisper batched no hardware original, mas esses números devem ser tratados como observação experimental, não como benchmark reproduzido ou garantia de desempenho.
+
+### Verificado na revisão de áudio v4 (2026-10-08)
+
+- 19 testes aprovados (`tests/`), incluindo 13 do v4 com sinal sintético e sem GPU;
+- transcrição real em GPU (RTX 3060 Ti, CUDA, CTranslate2) de uma gravação de reunião de 73 min: 9,1–9,6× tempo real com `large-v3`, confiança média por palavra 0,84 e 0,7–0,8% do tempo marcado como duvidoso, em duas execuções;
+- `Extrator_Audio_Profissional_v4.ipynb` executado de ponta a ponta com `jupyter nbconvert --execute`;
+- benchmark isolado (um processo por configuração) do lote v3 e dos modos v4 em trechos de 5 min;
+- cache do v3: acerto em 0,03 s, mas a chave ignora o modelo (ver CHANGELOG › Conhecido).
+
+Esses números vêm de **uma** gravação; servem para comparar configurações entre si, não como garantia para outros áudios.
 
 ## 📊 Resultado atual
 
@@ -478,6 +528,8 @@ OCR/
 │   │   └── DocContextEngine.ipynb
 │   └── OCR Audio/
 │       ├── Extrator_Audio_Video_Internet_v3.ipynb
+│       ├── Extrator_Audio_Profissional_v4.ipynb
+│       ├── Extrator_Audio_Profissional_v3.ipynb
 │       ├── Extrator_Audio_Profissional_v2.ipynb
 │       ├── Extrator_Audio_Profissional.ipynb
 │       └── Extrator_OCR_Profissional.ipynb
@@ -485,6 +537,7 @@ OCR/
 │   ├── central_cognitiva_v3.py
 │   ├── docling_pipeline_v3.py
 │   ├── extrator_multimodal_v3.py
+│   ├── extrator_audio_v4.py
 │   ├── manifest_to_diagram.py
 │   ├── docflow.py
 │   ├── run_ocr3_backtest.py
@@ -492,7 +545,8 @@ OCR/
 │   ├── gerar_ocr5_notebook.py
 │   └── gerar_*.py
 ├── tests/
-│   └── test_v3_components.py
+│   ├── test_v3_components.py
+│   └── test_extrator_audio_v4.py
 ├── historico/
 │   ├── README.md
 │   ├── anotacoes_originais/

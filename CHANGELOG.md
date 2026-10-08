@@ -13,6 +13,28 @@ e este projeto adere ao versionamento semântico e por gerações de arquivos (`
 - **Central Cognitiva v3** (`scripts/central_cognitiva_v3.py`) para monitoramento de pasta, roteamento por tipo, fila auditável em SQLite e deduplicação por SHA-256.
 - **Exportador de diagramas v3** (`scripts/manifest_to_diagram.py`) para Mermaid, Markdown, draw.io e BPMN 2.0 a partir do manifesto estrutural.
 - **Suíte de testes v3** (`tests/test_v3_components.py`) cobrindo exportadores, persistência SQLite e classificação de entradas.
+- **Extrator de Áudio v4 para gravações ruidosas** (`scripts/extrator_audio_v4.py`), criado após a transcrição v2 de uma reunião gravada no celular sair incoerente (primeiro minuto descartado, alucinações no início):
+  - Diagnóstico de processamento digital de sinais: RMS por segundo em dBFS e percentis, SNR estimado (p90−p10), crest factor, saturação, PSD de Welch do piso de ruído × fala por banda (energia em potência linear) e picos tonais estacionários, com recomendação de tratamento derivada das medidas.
+  - Cadeias de tratamento FFmpeg comparáveis (`nenhum`, `voz`, `voz_denoise`, `voz_forte`); padrão `voz` = passa-alta 100 Hz → compressor 4:1 → limitador.
+  - Decodificação anti-alucinação (`condition_on_previous_text=False`, fallback de temperatura, limiar de compressão, `hallucination_silence_threshold`, VAD calibrado) com timestamps por palavra.
+  - Confiança por palavra + detecção de laços repetitivos, texto em caixa-alta e frases-fantasma; trechos duvidosos marcados com `[?]`.
+  - Refinamento em 2ª passada só nas regiões duvidosas a partir de cadeias alternativas, mantendo a versão de maior confiança (exige cobrir ≥50% da fala original).
+  - Modelo carregado uma única vez por processo/kernel (preservado em `importlib.reload`), usando só o cache local do Hugging Face após o primeiro download.
+  - Saídas sem sobrescrever execuções anteriores: TXT com tempo, TXT corrido, SRT, VTT, JSON com palavras e XLSX com confiança.
+- **Notebook `Extrator_Audio_Profissional_v4.ipynb`**: seleção de áudio, diagnóstico DSP com gráficos, comparação de tratamentos (medidas, espectro e players), escolha de modelo, teste comparativo de variantes, transcrição completa com refinamento e comparação com a saída v2.
+- **Notebook `Extrator_Audio_Profissional_v3.ipynb`**: fluxo v2 com barra de progresso por segundo de áudio transcrito.
+- **Testes v4** (`tests/test_extrator_audio_v4.py`, 13 testes sem GPU): DSP com sinal sintético, heurísticas de confiança e exportação.
+
+### Medido (uma gravação de reunião, 73 min, RTX 3060 Ti, Python 3.10)
+- v2 (`medium`, sem tratamento): transcrição começava em 1:07 e alucinava no início.
+- v4 (`large-v3`, `voz`, refinamento): 73 min em ~7,7 min (9,6× tempo real) na 1ª passada; confiança média por palavra 0,84; 0,8% do tempo marcado como duvidoso após o refinamento (2,0% antes).
+- Trechos de 5 min, cada configuração em processo isolado: `large-v3` sequencial (`preciso`) 8–9×; `large-v3` em lote 7–19× (38× num trecho de 3 min no notebook — varia com o conteúdo); `large-v3-turbo` em lote 53–68×. Confiança média por palavra semelhante entre modos (0,80–0,87); o modo em lote gera segmentos de até 30 s (timestamps do TXT mais grossos).
+- Na mesma gravação, `afftdn` e `dynaudnorm` pioraram a confiança; o resultado não deve ser generalizado para outros tipos de áudio sem novo teste.
+
+### Conhecido (v3, não corrigido nesta entrada)
+- `extrator_multimodal_v3.py`: a chave do cache de arquivo local não inclui o modelo — pedir `large-v3-turbo` depois de `large-v3` devolve o resultado em cache do `large-v3`.
+- `extrator_multimodal_v3.py`: no modo em lote a lista `words` sai sempre vazia (o pipeline não pede `word_timestamps`).
+- Relatório HTML do v3: não contém player de áudio (a função `seekTo` chamada pelos cartões não existe) e o texto transcrito não é escapado para HTML.
 
 ### Alterado
 - README ampliado no padrão dos projetos de portfólio, com contexto, objetivos, arquitetura, funcionamento por pipeline, evolução por geração, tecnologias, contratos de saída, quickstart, validação, aplicações, limites e roadmap.

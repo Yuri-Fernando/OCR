@@ -7,6 +7,28 @@ Ver também: [`ROADMAP.md`](ROADMAP.md) (o que falta / o que foi descartado e po
 
 ---
 
+### 2026-10-08 — Áudio v4: processamento de sinais para gravações ruidosas
+
+- **Problema:** a transcrição v2 (`medium`, sem tratamento) de uma reunião de 73 min gravada no celular descartou o
+  primeiro minuto e alucinou no início ("ofrecido", "didacte"); o notebook v2 também não mostrava progresso e
+  recriava o modelo na GPU a cada execução da célula.
+- **Diagnóstico de sinal:** SNR estimado ~12 dB, crest factor ~27 dB, fala só 2–3 dB acima do piso abaixo de 80 Hz,
+  picos tonais de ventilação em ~74/117 Hz, sem saturação. Os primeiros ~35 s são conversa paralela longe do microfone.
+- **Experimentos (trechos de 3 min, início e meio):** `large-v3` > `medium`; passa-alta + compressor melhorou a
+  confiança; `afftdn` e `dynaudnorm` pioraram; prompt inicial reduziu cobertura no início; `large-v3-turbo`
+  2,5× mais rápido, mas entrou em laço de repetição.
+- **feat(áudio v4):** `scripts/extrator_audio_v4.py` + `notebooks/OCR Audio/Extrator_Audio_Profissional_v4.ipynb`
+  (diagnóstico DSP, tratamento, confiança por palavra, refinamento em 2 passadas, modelo carregado uma vez).
+- **feat(notebook v3 de áudio local):** cópia do v2 com barra de progresso `tqdm` baseada no tempo de áudio.
+- **test:** `tests/test_extrator_audio_v4.py` (13 testes). O teste de espectro revelou que a energia por banda era
+  calculada como média de dB; corrigido para média da potência linear.
+- **Resultado:** 73 min em 9,6× tempo real; confiança média 0,84; 0,8% do tempo duvidoso. Conversa paralela do
+  início continua ininteligível no próprio sinal e fica marcada com `[?]` em vez de apresentada como certa.
+- **Análise v3:** benchmark do pipeline em lote e cache; encontrados cache que ignora o modelo, `words` vazio no
+  modo em lote e HTML sem player (registrados em CHANGELOG › Conhecido).
+- **Lição de medição:** o primeiro benchmark carregou dois `large-v3` no mesmo processo (8 GB de VRAM) e indicou,
+  incorretamente, que o modo em lote era sempre mais lento. Refeito com um processo por configuração.
+
 ## [3.0.0] — 2026-09-29 — Transcrição Acelerada v3, Ingestão Web (yt-dlp), IBM Docling e Governança
 
 - **feat(Governança & Histórico):** Criação do [`PAINEL_MESTRE.md`](PAINEL_MESTRE.md) como registro mestre contínuo de todas as ações no projeto; criação do [`CHANGELOG.md`](CHANGELOG.md) formal e instituição do diretório de preservação SSD [`historico/`](historico/README.md) com política estrita de nunca deletar nada.

@@ -41,7 +41,8 @@
 |---|---|---|---|---|---|
 | **v1** | `Extrator_Audio_Profissional.ipynb`<br>`scripts/extrator_audio.py` | `openai-whisper` (PyTorch) | Transcrição sequencial simples, extração FFmpeg básica | ~18 a 25 min | Preservado |
 | **v2** | `Extrator_Audio_Profissional_v2.ipynb`<br>`scripts/extrator_audio_v2.py` | `faster-whisper` (CTranslate2) | Modelo quantizado (`float16`/`int8`), VAD filter nativo, multi-processos | ~3 a 5 min | Ativo |
-| **v3** | `Extrator_Audio_Video_Internet_v3.ipynb`<br>`scripts/extrator_multimodal_v3.py` | `faster-whisper` Batched + `yt-dlp` + Silero VAD | **Ingestão direta de URLs Web (YouTube, etc.) sem download de vídeo**, inferência em lote (`BatchedInferencePipeline`), cache SHA-256, relatório HTML interativo | **~1 a 2 min** | **Novo (Recomendado)** |
+| **v3** | `Extrator_Audio_Video_Internet_v3.ipynb`<br>`scripts/extrator_multimodal_v3.py` | `faster-whisper` Batched + `yt-dlp` + Silero VAD | **Ingestão direta de URLs Web (YouTube, etc.) sem download de vídeo**, inferência em lote (`BatchedInferencePipeline`), cache SHA-256, relatório HTML | **~1 a 2 min** | Recomendado para mídia web (ver pendências) |
+| **v4** | `Extrator_Audio_Profissional_v4.ipynb`<br>`scripts/extrator_audio_v4.py` | `faster-whisper` large-v3 + DSP FFmpeg | Diagnóstico de sinal, tratamento de voz, anti-alucinação, confiança por palavra, refinamento em 2 passadas, modelo carregado uma vez | ~6 a 8 min (large-v3, medido 9,6×) | **Novo — recomendado para áudio local ruidoso** |
 
 ### B. Trilha de Documentos e Inteligência Visual (`notebooks/OCR Document/` e `scripts/`)
 
@@ -154,6 +155,14 @@
 - **Implementação da Nova Geração de Document Intelligence com IBM Docling (v3)**:
   - Criação de `scripts/docling_pipeline_v3.py`: Pipeline estruturado para processamento inteligente de PDFs, relatórios e documentos escaneados com layout analysis profundo e extração de tabelas com `TableFormer`.
   - Criação de `notebooks/OCR Document/Docling_DocumentIntelligence_v3.ipynb`: Notebook completo para análise documental de ponta, geração de Markdown estruturado e chunks semânticos para RAG.
+
+### [2026-10-08] — Áudio v4: DSP + transcrição robusta para gravações ruidosas
+- **Gatilho:** transcrição v2 de reunião de 73 min (celular) incoerente no início; notebook sem progresso e recarregando o modelo na GPU a cada execução.
+- **Diagnóstico DSP medido:** SNR ~12 dB, crest factor ~27 dB, ruído < 80 Hz (fala +2 dB sobre o piso), tons de ventilação ~74/117 Hz, sem saturação.
+- **Implementado:** `scripts/extrator_audio_v4.py`, `notebooks/OCR Audio/Extrator_Audio_Profissional_v4.ipynb`, `notebooks/OCR Audio/Extrator_Audio_Profissional_v3.ipynb` (progresso), `tests/test_extrator_audio_v4.py`.
+- **Resultado medido nessa gravação:** 9,6× tempo real (large-v3, RTX 3060 Ti), confiança média 0,84, 0,8% duvidoso.
+- **Benchmark isolado v3 × v4 (5 min, um processo por configuração):** lote do v3 7–19× (large-v3) / 53–57× (turbo), sem timestamps por palavra; v4 preciso 8–9× (large-v3) / 26–27× (turbo); v4 rápido 7–10× (large-v3) / 68× (turbo).
+- **Pendências registradas (v3):** cache ignora o modelo; `words` vazio no modo em lote; HTML sem player e sem escape de texto.
 
 ---
 
