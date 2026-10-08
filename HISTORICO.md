@@ -7,6 +7,26 @@ Ver também: [`ROADMAP.md`](ROADMAP.md) (o que falta / o que foi descartado e po
 
 ---
 
+### 2026-10-08 — Laboratório de Áudio v5: DSP clássico, MATLAB, Octave e realce neural
+
+- **Pergunta:** algum tratamento de sinal (clássico em Python/MATLAB/Octave ou rede neural) melhora a transcrição
+  da reunião ruidosa além da cadeia `voz` do v4?
+- **Desenho:** 19 tratamentos × 4 trechos de 60 s (pior minuto, minuto 69, típico, melhor minuto como controle), mesmo
+  Whisper `large-v3`. MATLAB R2023a pela Engine; Octave 11.3 instalado via winget; bibliotecas no Python 3.10 global
+  com freeze de backup e travas de versão (torch 2.13 sem torchaudio correspondente → torchaudio 2.11 sem deps).
+- **Achado metodológico:** ruído branco a −50 dB (inaudível) muda a saída do Whisper — no trecho inicial de 1 para até
+  150 palavras. Foram criados 3 controles (sementes) como linha de base; o ranking só considera trechos onde os controles
+  concordam (desvio ≤ 0,03). O wavelet BayesShrink alterava o sinal só a 46–57 dB abaixo e se comportou como controle.
+- **Resultado:** acima do piso ficaram EMD (+0,018), MossFormerGAN (+0,017) e a cadeia `voz` do v4 (+0,014, a mais
+  segura). SepFormer, MetricGAN+, `wdenoise` e FRCRN pioram. Redes neurais "soam" melhor (DNSMOS 2,2–2,5) sem transcrever
+  melhor. Decisão: manter `voz` como padrão; EMD e MossFormerGAN são candidatos a cadeias alternativas no refinamento
+  das regiões duvidosas, pendentes de WER com gabarito humano.
+- **Bugs encontrados e corrigidos no caminho:** picos de borda no `istft` do MATLAB; ganho arbitrário por bloco no
+  SepFormer/MetricGAN+; MATLAB Engine antes do torch → `WinError 1114` em `c10.dll`; Octave sem suporte a caminho com
+  acento; WAV truncado por processo MATLAB morto aceito pelo cache.
+- **Pendente:** corrigir os rascunhos `referencias/<trecho>_RASCUNHO.txt` ouvindo os trechos para medir WER; `HF_TOKEN`
+  para a diarização pyannote; APIs pagas apenas registradas.
+
 ### 2026-10-08 — Áudio v4: processamento de sinais para gravações ruidosas
 
 - **Problema:** a transcrição v2 (`medium`, sem tratamento) de uma reunião de 73 min gravada no celular descartou o

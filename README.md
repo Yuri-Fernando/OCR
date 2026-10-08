@@ -207,6 +207,30 @@ TXT com tempo · TXT corrido · SRT · VTT · JSON (com palavras) · XLSX com co
 
 O compressor ajuda porque o Whisper limita o espectrograma a 8 dB abaixo do pico de cada janela de 30 s: um transiente forte "apaga" a fala baixa da mesma janela. Na gravação usada para calibrar, a redução de ruído espectral (`afftdn`) e a normalização dinâmica agressiva (`dynaudnorm`) **pioraram** o reconhecimento e ficaram só como opções de comparação.
 
+**Laboratório de tratamento de sinal (v5).** O `laboratorio_audio_v5.py` compara 19 tratamentos nos mesmos trechos, todos avaliados pelo mesmo Whisper:
+
+| Família | Métodos | Execução |
+|---|---|---|
+| Base | áudio bruto, cadeia `voz` do v4 | FFmpeg |
+| DSP clássico | Wiener na STFT (*decision-directed*), wavelet BayesShrink, **EMD** e **VMD** (decompõe em componentes e reconstrói só a faixa da voz), spectral gating | Python (SciPy, PyWavelets, PyEMD, vmdpy, noisereduce) |
+| MATLAB R2023a | `wdenoise`, `vmd` por quadros, Wiener + `detectSpeech` | MATLAB Engine (`scripts/matlab/*.m`) |
+| GNU Octave 11 | Wiener com STFT própria, wavelet LTFAT | `octave-cli` (`scripts/octave/*.m`) |
+| Realce neural | DeepFilterNet3, Demucs (faixa de voz), MetricGAN+, SepFormer, MossFormer2, FRCRN, MossFormerGAN | GPU |
+| Pós-processamento | diarização ECAPA + clustering (pyannote com `HF_TOKEN`), alinhamento WhisperX, separação MossFormer2 | GPU |
+
+Métricas: confiança média por palavra, % suspeito, DNSMOS (qualidade perceptual sem referência), divergência do texto vs. áudio bruto e — quando existe gabarito humano em `saida_transcricao/laboratorio_v5/referencias/<trecho>.txt` — WER/CER. APIs pagas (AssemblyAI, Deepgram, Google, Azure, OpenAI, pyannoteAI, correção por LLM) ficam registradas em `CAMINHOS_API`, sem execução.
+
+Resultado na gravação de referência (reunião de 73 min, 4 trechos de 60 s):
+
+| Grupo | Métodos | Ganho médio de confiança vs. controles |
+|---|---|---|
+| Acima do piso de ruído | EMD (Python), MossFormerGAN, cadeia `voz` do v4 | +0,014 a +0,018 (quase todo no trecho mais difícil) |
+| Dentro do ruído | MossFormer2, DeepFilterNet3, wavelet | −0,012 a +0,004 |
+| Pioram | Wiener (Python/MATLAB/Octave), VMD, LTFAT, Demucs, noisereduce | −0,014 a −0,072 |
+| Destrutivos | FRCRN, `wdenoise`, MetricGAN+, SepFormer | −0,09 a −0,24 |
+
+Dois cuidados que o laboratório revelou: (1) o Whisper muda a saída com ruído inaudível a −50 dB — por isso a base é a média de 3 controles com ruído e só contam trechos onde eles concordam; (2) qualidade perceptual (DNSMOS) não prevê transcrição — as redes neurais "soam" melhor sem transcrever melhor. Confiança do modelo não é acerto: a conclusão definitiva exige WER contra gabarito humano.
+
 ### 4. Reconstrução de diagramas
 
 O exportador recebe um replication_manifest.json com nós e conectores e gera:
@@ -247,6 +271,7 @@ A Central tenta essa exportação depois do pipeline documental somente quando e
 | scripts/docling_pipeline_v3.py | layout, tabelas, reading order e chunks | Markdown, JSON e chunks RAG |
 | scripts/extrator_multimodal_v3.py | mídia local/web e transcrição | TXT, SRT, VTT, JSON, XLSX e HTML |
 | scripts/extrator_audio_v4.py | diagnóstico DSP, tratamento de voz e transcrição com confiança | TXT com tempo, TXT, SRT, VTT, JSON e XLSX |
+| scripts/laboratorio_audio_v5.py + scripts/matlab, scripts/octave | comparação de 19 tratamentos de sinal, diarização e alinhamento | JSON/CSV de métricas, WAVs tratados, relatório Markdown |
 | scripts/manifest_to_diagram.py | reconstrução de processos | MMD, MD, draw.io e BPMN |
 | scripts/docflow.py | análise e reconstrução local sem LLM | JSON, PNG, SVG, PPTX e DOCX |
 | scripts/run_ocr3_backtest.py | pipeline OCR3 e comparação | artefatos OCR e métricas |
@@ -403,6 +428,17 @@ py -3.10 scripts/extrator_audio_v4.py audio.m4a --prompt "Reunião sobre varejo,
 
 Opções de tratamento: `nenhum`, `voz` (padrão), `voz_denoise`, `voz_forte`. As saídas nunca sobrescrevem execuções anteriores (sufixo `_v4`, `_v4_2`...).
 
+Laboratório comparativo de tratamentos (v5):
+
+```powershell
+py -3.10 scripts/laboratorio_audio_v5.py --listar                     # métodos disponíveis
+py -3.10 scripts/laboratorio_audio_v5.py                              # 19 métodos x 4 trechos de 60 s
+py -3.10 scripts/laboratorio_audio_v5.py --metodos nenhum voz_v4 nn_deepfilternet3 --trechos limpo_min9
+py -3.10 scripts/laboratorio_audio_v5.py --combinar nn_deepfilternet3   # realce neural seguido da cadeia voz
+```
+
+Ambiente usado (Python 3.10 global, Windows, RTX 3060 Ti): `torch 2.13+cu126` não tem `torchaudio` correspondente (a série terminou na 2.11), então o `torchaudio 2.11` foi instalado sem dependências — reamostragem, transforms e `forced_align` funcionam; `torchaudio.load` não (o código lê com `soundfile`). DeepFilterNet, ClearerVoice e WhisperX declaram travas antigas (`numpy<2`, `torch~=2.8`) e foram instalados com `--no-deps` e validados por teste funcional; o DeepFilterNet precisa de um *shim* de `torchaudio.backend` criado em tempo de execução pelo laboratório. MATLAB via `matlabengine 9.14`; Octave 11.3 via `winget` com `OCTAVE_EXECUTABLE` apontando para `octave.exe` (necessário para gráficos `qt` no kernel Jupyter). Notebooks com kernel MATLAB usam `MWI_USE_EXISTING_LICENSE=True`.
+
 ### 7. Use a Central Cognitiva
 
 Coloque os arquivos em central_entrada e execute uma varredura:
@@ -426,6 +462,9 @@ Para manter o monitoramento ativo, retire --run-once. O pacote watchdog ativa ev
 | Comparação OCR3 | notebooks/OCR Document/OCR3_Pipeline_Profissional.ipynb |
 | Comparação OCR4 | notebooks/OCR Document/OCR4_SuperOCR_Profissional.ipynb |
 | Áudio, vídeo e web | notebooks/OCR Audio/Extrator_Audio_Video_Internet_v3.ipynb |
+| Laboratório de tratamentos (DSP Python/MATLAB/Octave, realce neural, diarização) | notebooks/OCR Audio/Laboratorio_Audio_v5.ipynb |
+| Decomposição e Wiener em MATLAB (kernel MATLAB) | notebooks/OCR Audio/Laboratorio_Audio_v5_MATLAB.ipynb |
+| Decomposição e Wiener em Octave (kernel Octave) | notebooks/OCR Audio/Laboratorio_Audio_v5_Octave.ipynb |
 | Áudio local ruidoso (testes de sinal, modelo, tratamento e comparação) | notebooks/OCR Audio/Extrator_Audio_Profissional_v4.ipynb |
 | Áudio local (fluxo v2 com barra de progresso) | notebooks/OCR Audio/Extrator_Audio_Profissional_v3.ipynb |
 | Áudio local (fluxo v2 original) | notebooks/OCR Audio/Extrator_Audio_Profissional_v2.ipynb |
@@ -467,6 +506,14 @@ Os registros do projeto relatam ganhos expressivos do faster-whisper batched no 
 - cache do v3: acerto em 0,03 s, mas a chave ignora o modelo (ver CHANGELOG › Conhecido).
 
 Esses números vêm de **uma** gravação; servem para comparar configurações entre si, não como garantia para outros áudios.
+
+### Verificado no laboratório v5 (2026-10-08)
+
+- 30 testes aprovados (`tests/`), incluindo 11 do laboratório com sinal sintético;
+- 19 tratamentos + 3 controles × 4 trechos transcritos sem erro (88 combinações), com DNSMOS e métricas de texto;
+- `Laboratorio_Audio_v5.ipynb` (Python), `Laboratorio_Audio_v5_MATLAB.ipynb` (kernel MATLAB) e `Laboratorio_Audio_v5_Octave.ipynb` (kernel Octave) executados de ponta a ponta com `nbconvert`;
+- diarização ECAPA (3 falantes no trecho típico, plausível mas sem gabarito), alinhamento WhisperX (195 palavras) e separação MossFormer2 executados;
+- **não verificado**: WER/CER (aguarda gabarito humano), diarização pyannote (`BLOCKED_BY_CONFIGURATION`: sem `HF_TOKEN`), APIs pagas (apenas registradas).
 
 ## 📊 Resultado atual
 
@@ -528,6 +575,9 @@ OCR/
 │   │   └── DocContextEngine.ipynb
 │   └── OCR Audio/
 │       ├── Extrator_Audio_Video_Internet_v3.ipynb
+│       ├── Laboratorio_Audio_v5.ipynb
+│       ├── Laboratorio_Audio_v5_MATLAB.ipynb
+│       ├── Laboratorio_Audio_v5_Octave.ipynb
 │       ├── Extrator_Audio_Profissional_v4.ipynb
 │       ├── Extrator_Audio_Profissional_v3.ipynb
 │       ├── Extrator_Audio_Profissional_v2.ipynb
@@ -538,6 +588,9 @@ OCR/
 │   ├── docling_pipeline_v3.py
 │   ├── extrator_multimodal_v3.py
 │   ├── extrator_audio_v4.py
+│   ├── laboratorio_audio_v5.py
+│   ├── matlab/                 (lab_wdenoise, lab_vmd, lab_wiener_vad)
+│   ├── octave/                 (lab_octave_wiener, lab_octave_wavelet)
 │   ├── manifest_to_diagram.py
 │   ├── docflow.py
 │   ├── run_ocr3_backtest.py
@@ -546,7 +599,8 @@ OCR/
 │   └── gerar_*.py
 ├── tests/
 │   ├── test_v3_components.py
-│   └── test_extrator_audio_v4.py
+│   ├── test_extrator_audio_v4.py
+│   └── test_laboratorio_audio_v5.py
 ├── historico/
 │   ├── README.md
 │   ├── anotacoes_originais/

@@ -42,6 +42,7 @@
 | **v1** | `Extrator_Audio_Profissional.ipynb`<br>`scripts/extrator_audio.py` | `openai-whisper` (PyTorch) | Transcrição sequencial simples, extração FFmpeg básica | ~18 a 25 min | Preservado |
 | **v2** | `Extrator_Audio_Profissional_v2.ipynb`<br>`scripts/extrator_audio_v2.py` | `faster-whisper` (CTranslate2) | Modelo quantizado (`float16`/`int8`), VAD filter nativo, multi-processos | ~3 a 5 min | Ativo |
 | **v3** | `Extrator_Audio_Video_Internet_v3.ipynb`<br>`scripts/extrator_multimodal_v3.py` | `faster-whisper` Batched + `yt-dlp` + Silero VAD | **Ingestão direta de URLs Web (YouTube, etc.) sem download de vídeo**, inferência em lote (`BatchedInferencePipeline`), cache SHA-256, relatório HTML | **~1 a 2 min** | Recomendado para mídia web (ver pendências) |
+| **v5 Lab** | `Laboratorio_Audio_v5*.ipynb` (Python, MATLAB, Octave)<br>`scripts/laboratorio_audio_v5.py`, `scripts/matlab/`, `scripts/octave/` | DSP Python + MATLAB Engine + Octave + realce neural | Comparação de 19 tratamentos com controles de instabilidade, DNSMOS, diarização, WhisperX, gabarito/WER | — (experimental) | Laboratório — orienta escolhas do v4 |
 | **v4** | `Extrator_Audio_Profissional_v4.ipynb`<br>`scripts/extrator_audio_v4.py` | `faster-whisper` large-v3 + DSP FFmpeg | Diagnóstico de sinal, tratamento de voz, anti-alucinação, confiança por palavra, refinamento em 2 passadas, modelo carregado uma vez | ~6 a 8 min (large-v3, medido 9,6×) | **Novo — recomendado para áudio local ruidoso** |
 
 ### B. Trilha de Documentos e Inteligência Visual (`notebooks/OCR Document/` e `scripts/`)
@@ -163,6 +164,11 @@
 - **Resultado medido nessa gravação:** 9,6× tempo real (large-v3, RTX 3060 Ti), confiança média 0,84, 0,8% duvidoso.
 - **Benchmark isolado v3 × v4 (5 min, um processo por configuração):** lote do v3 7–19× (large-v3) / 53–57× (turbo), sem timestamps por palavra; v4 preciso 8–9× (large-v3) / 26–27× (turbo); v4 rápido 7–10× (large-v3) / 68× (turbo).
 - **Pendências registradas (v3):** cache ignora o modelo; `words` vazio no modo em lote; HTML sem player e sem escape de texto.
+
+### [2026-10-08] — Laboratório de Áudio v5
+- **Ambiente:** MATLAB R2023a (Engine 9.14, kernel Jupyter), GNU Octave 11.3 (winget, kernel Jupyter, `OCTAVE_EXECUTABLE` → `octave.exe`), SpeechBrain, Demucs, DeepFilterNet, ClearerVoice, pyannote.audio 4, WhisperX, PyEMD, vmdpy, noisereduce, DNSMOS — no Python 3.10 global, com backup do freeze e travas.
+- **Resultado:** 19 métodos × 4 trechos + 3 controles. Acima do piso: EMD (+0,018), MossFormerGAN (+0,017), `voz` v4 (+0,014). Destrutivos: SepFormer, MetricGAN+, `wdenoise`, FRCRN. Whisper instável a ruído de −50 dB → controles obrigatórios em qualquer comparação.
+- **Pendente:** gabarito humano para WER; `HF_TOKEN` para pyannote.
 
 ---
 
