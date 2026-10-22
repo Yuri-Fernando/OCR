@@ -53,7 +53,8 @@
 | **OCR4** | `OCR4_SuperOCR_Profissional.ipynb`<br>`scripts/run_ocr4_superocr.py` | RegionOCR + EasyOCR | Renderização PPTX DPI 450, crop por nó com upscale LANCZOS, manifesto v2.0 | Manifest v2.0, DOCX | Preservado |
 | **OCR5** | `OCR5_DocumentIntelligence_Profissional.ipynb` | NodeDetector CV + ConnectorDetector Hough | Detecção de nós independente de docflow, conectores Hough, SemanticTyper BPMN | Manifest v3.0 | Preservado |
 | **OCR5 v2** | `OCR5_DocumentIntelligence_Profissional_v2.ipynb`<br>`scripts/gerar_ocr5_notebook.py` | NodeDetector v2 + ThreadPool | `from_node`/`to_node` calculados, ground truth manual, filtro de falsos positivos | Manifest v3.2, WER/CER | Ativo |
-| **v3 Docling** | `Docling_DocumentIntelligence_v3.ipynb`<br>`scripts/docling_pipeline_v3.py` | **IBM Docling v2 + DocLayNet + TableFormer** | **Compreensão profunda de layout (artigos, relatórios, PDFs complexos), extração precisa de tabelas multinível**, chunking semântico para RAG/LLM, ponte para grafos visuais | Markdown estruturado, HTML, JSON, Chunks RAG | **Novo (Recomendado)** |
+| **v3 Docling** | `Docling_DocumentIntelligence_v3.ipynb`<br>`scripts/docling_pipeline_v3.py` | **IBM Docling v2 + DocLayNet + TableFormer** | **Compreensão profunda de layout (artigos, relatórios, PDFs complexos), extração precisa de tabelas multinível**, chunking semântico para RAG/LLM, ponte para grafos visuais | Markdown estruturado, HTML, JSON, Chunks RAG | Preservado (defeitos A-01..A-11 em `docs/AUDIT_VERIFIED.md`) |
+| **v4 `ocr_core`** | `src/ocr_core/`<br>`scripts/docling_pipeline_v4.py`<br>`scripts/central_cognitiva_v4.py` | PyMuPDF + Tesseract + Docling (adapters) | Contrato `ocr-core/document-result/1.0.0`, erros tipados (nada inventado), chunks ancorados, idempotência por pipeline/config, Central com debounce/timeout/DLQ | `document_result.json`, Markdown, chunks ancorados | **Novo (Recomendado)** |
 
 ---
 
@@ -170,6 +171,13 @@
 - **Resultado:** 19 métodos × 4 trechos + 3 controles. Acima do piso: EMD (+0,018), MossFormerGAN (+0,017), `voz` v4 (+0,014). Destrutivos: SepFormer, MetricGAN+, `wdenoise`, FRCRN. Whisper instável a ruído de −50 dB → controles obrigatórios em qualquer comparação.
 - **Pendente:** gabarito humano para WER; `HF_TOKEN` para pyannote.
 
+### [2026-10-20] — Auditoria da trilha documental + `ocr_core` v4
+- **Auditoria:** `docs/AUDIT_VERIFIED.md` — A-01..A-11 conferidos com arquivo:linha (10 confirmados, 1 parcial), A-12/A-13 parciais, A-14 novo. A-01/A-02 reproduzidos executando o v3.
+- **Preservação:** `docling_pipeline_v3.py` e `central_cognitiva_v3.py` não foram editados; correções vivem em `scripts/docling_pipeline_v4.py`, `scripts/central_cognitiva_v4.py` e no pacote `src/ocr_core/` (`pyproject.toml`).
+- **Contrato:** `schemas/document_result.schema.json` (`ocr-core/document-result/1.0.0`), sincronizado com o código por teste.
+- **Decisões:** `docs/adr/0001-motor-documental-reutilizavel.md`, `docs/adr/0002-local-versus-cloud.md` (o pacote não faz chamadas de rede; envio a LLM remoto é responsabilidade e opt-in do consumidor).
+- **Testes:** 37 novos aprovados + Docling real opt-in aprovado; suítes antigas v3/compressor/áudio v4 aprovadas; lab v5 NOT_RUN (trava pré-existente).
+
 ---
 
 ## 🗺️ 6. Índice de Navegação do Repositório
@@ -195,7 +203,12 @@ OCR/
 │       ├── OCR4_SuperOCR_Profissional.ipynb                (v4 original)
 │       ├── OCR3_Pipeline_Profissional.ipynb                (v3 original)
 │       └── DocContextEngine.ipynb                          (Context Engine)
+├── src/ocr_core/                             ⭐ [NOVO v4] motor documental reutilizável (extract → DocumentResult)
+├── schemas/document_result.schema.json       ← contrato JSON do ocr_core
+├── docs/AUDIT_VERIFIED.md + docs/adr/        ← auditoria verificada e decisões
 ├── scripts/
+│   ├── docling_pipeline_v4.py                ⭐ [NOVO v4] CLI sobre ocr_core
+│   ├── central_cognitiva_v4.py               ⭐ [NOVO v4] Central com idempotência/debounce/timeout/DLQ
 │   ├── extrator_multimodal_v3.py             ⭐ [NOVO v3] CLI Áudio/Vídeo Local e Web
 │   ├── docling_pipeline_v3.py                ⭐ [NOVO v3] CLI Docling Document AI
 │   ├── extrator_audio_v2.py                  (v2 CLI faster-whisper)

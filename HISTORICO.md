@@ -7,6 +7,14 @@ Ver também: [`ROADMAP.md`](ROADMAP.md) (o que falta / o que foi descartado e po
 
 ---
 
+### 2026-10-20 — Auditoria da trilha documental e motor `ocr_core` (v4)
+
+- **Pergunta:** a trilha documental v3 serve de base confiável para outros sistemas consumirem (RAG, agentes, outros repositórios)?
+- **Auditoria:** 13 hipóteses conferidas linha a linha em `docling_pipeline_v3.py` e `central_cognitiva_v3.py` — 10 confirmadas, 3 parciais, nenhuma descartada; 1 achado novo (A-14, ponte de diagramas sem alimentação). A-01 (texto substituto virando chunk indexável) e A-02 (falha de OCR virando texto vazio) reproduzidos executando o v3. Detalhes: `docs/AUDIT_VERIFIED.md`.
+- **Decisão:** em vez de editar o v3 (Preservação Absoluta), criar o pacote `src/ocr_core` com contrato JSON versionado e os sucessores `docling_pipeline_v4.py` e `central_cognitiva_v4.py`. Política local × nuvem formalizada em ADR (`docs/adr/0002`).
+- **Testes:** escritos antes da implementação; 37 novos aprovados (19 `ocr_core`, 15 Central v4, 3 CLI v4) + Docling real opt-in aprovado (309 s). Suítes existentes: v3 6/6, compressor 16/16, áudio v4 13/13; lab v5 não conclui neste ambiente (pré-existente).
+- **Ficou de fora:** benchmark em documentos escaneados reais, ponte `ocr_core` → OCR5, API HTTP de jobs.
+
 ### 2026-10-08 — Laboratório de Áudio v5: DSP clássico, MATLAB, Octave e realce neural
 
 - **Pergunta:** algum tratamento de sinal (clássico em Python/MATLAB/Octave ou rede neural) melhora a transcrição
@@ -128,3 +136,9 @@ arquivos originais em `Anotações/`.
   `ProcessPoolExecutor`. Sugestões de troca para `faster-whisper`/`WhisperX` discutidas em
   `Anotações/upgrade.md` e `Anotações/Boa pergunta de arquitetura. Deixa.txt`.
 - **DocContextEngine:** notebook complementar de engenharia de contexto sobre documentos processados.
+
+## 2026-10-22 — Benchmark Whisper v1
+
+- `scripts/benchmark_whisper_v1.py` + `tests/test_benchmark_whisper_v1.py` + `benchmarks/whisper_v1/`.
+- Matriz: small/medium/large-v3 em GPU (float16; int8_float16 no large-v3) e CPU (int8), áudio sintético de 94 s.
+- Primeira execução, feita com suítes pytest rodando ao mesmo tempo, mostrou RTF instável; a execução passou a medir a carga externa antes de cada configuração. A segunda execução também ocorreu com a máquina ocupada por outros trabalhos (11/11 linhas ⚠). Mantidos como válidos só WER/CER; RTF, latência e VRAM ficam provisórios. A primeira foi arquivada, não apagada.

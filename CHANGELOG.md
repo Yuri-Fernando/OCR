@@ -9,7 +9,46 @@ e este projeto adere ao versionamento semântico e por gerações de arquivos (`
 
 ## [Não lançado]
 
+_Sem alterações pendentes._
+
+---
+
+## [3.1.0] - 2026-10-22
+
+Reúne a trilha documental v4 (`ocr_core`), o áudio v4/v5, o compressor de vídeo e o benchmark Whisper. Nenhum arquivo v2/v3 foi alterado.
+
+### Adicionado — benchmark Whisper v1 (2026-10-22)
+- **`scripts/benchmark_whisper_v1.py`**: faster-whisper small/medium/large-v3 × GPU/CPU; mede WER, CER, RTF, latência, tempo de carga, pico de VRAM (NVML, delta sobre a linha de base) e RAM. Áudio sintético (voz SAPI local) com roteiro versionado em `benchmarks/whisper_v1/texto_verdade.txt`, condições limpo e ruído 10 dB; `--audio`/`--referencia` para fala real revisada. Mede a **carga externa** (CPU/GPU/VRAM) antes de cada configuração e marca ⚠ as linhas comprometidas; `--esperar-ocioso MIN`.
+- `tests/test_benchmark_whisper_v1.py` (25 testes, sem GPU nem download).
+- Resultados em `benchmarks/whisper_v1/`. **RTF/latência/VRAM provisórios** (11/11 linhas com carga externa alta); WER/CER válidos. Execução anterior sob concorrência arquivada em `historico_execucao_concorrente_2026-10-21/`.
+
+### Adicionado — trilha documental v4 (2026-10-20)
+- **Pacote `ocr_core` 0.1.0** (`src/ocr_core/`, `pyproject.toml`): `extract(path, ExtractionConfig) -> DocumentResult`, instalável com `pip install -e .`. Adapters sobre PyMuPDF (texto nativo com bbox em pt), Tesseract (linhas com bbox e confiança do motor; OCR de páginas escaneadas) e Docling (layout + tabelas). Roteamento por magic bytes. Contrato `ocr-core/document-result/1.0.0` exportado em `schemas/document_result.schema.json` (validado em teste). CLI `python -m ocr_core extract|schema`.
+- **`scripts/docling_pipeline_v4.py`**: sucessor do v3 sobre o `ocr_core`; `--engine auto|pymupdf|tesseract|docling`, `--max-pages`; exit 0/3/2 = COMPLETED/PARTIAL/FAILED.
+- **`scripts/central_cognitiva_v4.py`**: sucessor da v3 com banco próprio (`central_cognitiva_v4.sqlite`).
+- **`docs/AUDIT_VERIFIED.md`** (achados A-01..A-14 com arquivo:linha), **`docs/adr/0001-motor-documental-reutilizavel.md`**, **`docs/adr/0002-local-versus-cloud.md`**.
+- Testes: `tests/test_ocr_core.py` (19), `tests/test_central_cognitiva_v4.py` (15), `tests/test_docling_pipeline_v4.py` (3 + 1 Docling real opt-in).
+
+### Corrigido (nos sucessores v4; os arquivos v3 seguem preservados sem edição)
+- A-01: fallback que gravava `"Extracao do documento …"` / `"Processamento de …"` como conteúdo → `UNSUPPORTED_FORMAT` / `MISSING_DEPENDENCY`, status FAILED, sem Markdown nem chunks.
+- A-02: `except Exception` que virava texto vazio no OCR de imagens → erros tipados por página (`MISSING_DEPENDENCY`, `OCR_ENGINE_ERROR`, `NO_TEXT_FOUND`).
+- A-03: chunks agora carregam `document_id`, `file_sha256`, páginas e âncoras; não cruzam páginas; documento FAILED não é indexável.
+- A-04: a Central decide o status pelo `document_result.json`, não pelo exit code; documento parcial → `NEEDS_REVIEW`.
+- A-05: idempotência por sha256 + versão do pipeline + hash da configuração.
+- A-06: pasta de saída `<job>_<sha12>_<nome-seguro>` com escrita em pasta temporária + rename.
+- A-07: debounce de eventos do watchdog e índice único que impede dois jobs da mesma chave em andamento.
+- A-08: subprocesso com timeout e log em arquivo (só a cauda fica em memória).
+- A-09: `max_pages` aplicado (PyMuPDF e `page_range` do Docling).
+- A-10: falha de tabela registrada como `TABLE_EXTRACTION_FAILED` (documento PARTIAL).
+- A-11: versões medidas do parser e do motor OCR registradas na proveniência.
+- Novo: tentativas limitadas → `DEAD_LETTER`; jobs órfãos de crash → `LEASE_EXPIRED`.
+
+### Conhecido
+- `tests/test_laboratorio_audio_v5.py` não conclui neste ambiente (trava após 10 testes); pré-existente, não investigado nesta rodada.
+- A ponte Docling → diagramas (`replication_manifest.json`) não é alimentada por nenhum pipeline documental (A-14).
+
 ### Adicionado
+- **Compressor de Vídeo v1** (`scripts/compressor_video_v1.py`): modos tamanho alvo em MB (two-pass com recalibração), percentual do original, presets pequeno/médio/grande, CRF, bitrate fixo e comparação de todos; codecs H.264/H.265/AV1 em CPU e NVENC detectados na máquina; teto no bitrate do original; SSIM contra o original; saídas versionadas e relatório JSONL. Notebook `notebooks/OCR Video/Compressor_Video_v1.ipynb` com input do vídeo e seleção por widgets. Testes em `tests/test_compressor_video_v1.py` (16).
 - **Central Cognitiva v3** (`scripts/central_cognitiva_v3.py`) para monitoramento de pasta, roteamento por tipo, fila auditável em SQLite e deduplicação por SHA-256.
 - **Exportador de diagramas v3** (`scripts/manifest_to_diagram.py`) para Mermaid, Markdown, draw.io e BPMN 2.0 a partir do manifesto estrutural.
 - **Suíte de testes v3** (`tests/test_v3_components.py`) cobrindo exportadores, persistência SQLite e classificação de entradas.

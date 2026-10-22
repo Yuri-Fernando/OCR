@@ -7,7 +7,9 @@ Pipeline multimodal para transformar documentos, fluxogramas, áudio, vídeo e m
 ![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)
 ![Status](https://img.shields.io/badge/status-P%26D-f59e0b)
 ![Processing](https://img.shields.io/badge/processing-local-16a34a)
-![Tests](https://img.shields.io/badge/tests-6%20passing-16a34a)
+![Tests](https://img.shields.io/badge/tests-97%20passing-16a34a)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-3.1.0-4a5563)
+![Licença](https://img.shields.io/badge/licen%C3%A7a-n%C3%A3o%20definida-4a5563)
 
 ## Status
 
@@ -16,13 +18,15 @@ Pipeline multimodal para transformar documentos, fluxogramas, áudio, vídeo e m
 | Área | Estado atual |
 |---|---|
 | OCR e análise estrutural | Implementados em gerações OCR3, OCR4 e OCR5 |
-| Document AI | CLI e notebook Docling v3 implementados |
+| Document AI | Pacote `ocr_core` (contrato JSON versionado) + CLI `docling_pipeline_v4.py`; Docling v3 preservado |
 | Transcrição local | Gerações Whisper v1, faster-whisper v2 e multimodal v3 preservadas |
 | Diagramas editáveis | Exportação Mermaid, draw.io e BPMN 2.0 implementada |
-| Orquestração | Central local com folder watcher, SQLite e deduplicação SHA-256 |
-| Validação leve | 6 testes locais aprovados com Python 3.10 |
-| Benchmark público | Ainda não realizado |
-| Empacotamento reproduzível | Pendente; ainda não há lockfile consolidado |
+| Orquestração | Central v4: idempotência por conteúdo+pipeline+config, debounce, timeout, DLQ (v3 preservada) |
+| Auditoria da trilha documental | 13 achados verificados com arquivo:linha em [`docs/AUDIT_VERIFIED.md`](docs/AUDIT_VERIFIED.md) |
+| Validação | 97 testes aprovados com Python 3.10 (execução de 22/10/2026: 84 + 13 do áudio v4) + 1 teste Docling real opt-in aprovado em 20/10; lab v5 não conclui neste ambiente (NOT_RUN) |
+| Benchmark Whisper | Executado (small/medium/large-v3, GPU e CPU, áudio sintético); RTF, latência e VRAM **provisórios** (carga externa alta) — ver [Resultados](#-resultados) |
+| Benchmark público de OCR | Ainda não realizado |
+| Empacotamento reproduzível | `pyproject.toml` para `ocr_core`; sem lockfile das gerações antigas |
 
 > O projeto já contém componentes executáveis, mas não é apresentado como serviço pronto para produção. Modelos, GPU, drivers, rede, documentos reais e pipelines pesados têm requisitos próprios descritos nas limitações.
 
@@ -129,15 +133,17 @@ O foco não é somente reconhecer caracteres. O objetivo é investigar quanto da
 
 ### 1. Central Cognitiva
 
-A Central Cognitiva oferece um ponto de entrada comum para os pipelines:
+A Central Cognitiva oferece um ponto de entrada comum para os pipelines. A **v4** (`scripts/central_cognitiva_v4.py`, recomendada) corrige os achados A-04 a A-08 da auditoria; a v3 continua no repositório:
 
-1. monitora uma pasta com watchdog ou polling;
-2. aguarda o arquivo ficar estável para evitar leitura durante a cópia;
+1. monitora uma pasta com watchdog ou polling; rajadas de eventos passam por **debounce**;
+2. aguarda o arquivo ficar estável (tamanho, mtime e abertura);
 3. identifica documentos, imagens, áudio, vídeo ou arquivos contendo URL;
-4. calcula SHA-256 e consulta o histórico SQLite;
-5. registra o job como PENDING, PROCESSING, COMPLETED ou FAILED;
-6. delega ao CLI especializado;
-7. grava os artefatos em uma pasta por categoria e item.
+4. calcula a chave de idempotência `sha256(arquivo) + versão do pipeline + hash da configuração` — mudar engine ou modelo reprocessa, sem apagar o histórico;
+5. registra o job; um índice único impede dois jobs da mesma chave em andamento, inclusive entre processos;
+6. delega ao CLI especializado **com timeout**, gravando stdout/stderr em `processamento.log`;
+7. decide o status pelo **manifesto de saída** (`document_result.json`), não pelo exit code: `COMPLETED`, `NEEDS_REVIEW` (documento parcial) ou `FAILED` com `reason_code`;
+8. grava em `<categoria>/<job>_<sha12>_<nome>` via pasta temporária + rename (sem colisão de nomes iguais);
+9. após `--max-attempts` falhas a chave vai para `DEAD_LETTER`; jobs órfãos de um crash viram `LEASE_EXPIRED`.
 
 Extensões reconhecidas:
 
@@ -164,8 +170,8 @@ Grafo visual: nós, conectores, fases e lanes
 Markdown · JSON · chunks · manifesto · render
 ```
 
-- **Docling v3:** processa PDF, DOCX, PPTX e imagens; exporta Markdown estruturado, JSON e chunks para RAG.
-- **Fallback OCR:** usa Tesseract quando o stack Docling não está disponível.
+- **`ocr_core` (v4):** motor reutilizável por import. Roteia pelo conteúdo (magic bytes): PDF com camada de texto via PyMuPDF (blocos com bbox em pt), páginas escaneadas e imagens via Tesseract (linhas com bbox e confiança do próprio motor), DOCX/PPTX e layout profundo via Docling. Toda falha vira `reason_code`; **nenhum texto substituto é gerado** e documento `FAILED` não produz chunks.
+- **Docling v3 (preservado):** processa PDF, DOCX, PPTX e imagens; exporta Markdown estruturado, JSON e chunks. Seus fallbacks podem gravar texto genérico e engolir erros (A-01/A-02 em `docs/AUDIT_VERIFIED.md`) — para novos usos prefira o v4.
 - **OCR5:** representa elementos visuais com coordenadas, dimensões, cores, texto, tipo semântico e confiança.
 - **docflow:** analisa imagem/PPTX/DOCX, salva analysis.json e pode renderizar ou exportar PPTX/DOCX.
 - **Métricas:** os notebooks OCR suportam comparação por WER, CER, fuzzy ratio e ground truth manual.
@@ -231,6 +237,22 @@ Resultado na gravação de referência (reunião de 73 min, 4 trechos de 60 s):
 
 Dois cuidados que o laboratório revelou: (1) o Whisper muda a saída com ruído inaudível a −50 dB — por isso a base é a média de 3 controles com ruído e só contam trechos onde eles concordam; (2) qualidade perceptual (DNSMOS) não prevê transcrição — as redes neurais "soam" melhor sem transcrever melhor. Confiança do modelo não é acerto: a conclusão definitiva exige WER contra gabarito humano.
 
+#### Benchmark Whisper v1 (2026-10-22)
+
+`python scripts/benchmark_whisper_v1.py` compara faster-whisper `small` / `medium` / `large-v3` em GPU (`float16`; `int8_float16` só no `large-v3`) e CPU (`int8`) sobre **áudio sintético de 94 s** (voz SAPI local, roteiro de 187 palavras em `benchmarks/whisper_v1/texto_verdade.txt`) limpo e com ruído a 10 dB. As referências `_RASCUNHO` do laboratório v5 são saída do próprio Whisper e **não** foram usadas como verdade. Resultados em `benchmarks/whisper_v1/` (`RELATORIO.md`, CSV, JSON, gráfico).
+
+| Modelo | Disp./compute | WER limpo | WER ruído 10 dB | CER limpo | RTF limpo* | VRAM pico Δ* |
+|---|---|---|---|---|---|---|
+| small | GPU float16 | 0,032 | 0,048 | 0,019 | 0,045 | 898 MiB |
+| medium | GPU float16 | 0,021 | 0,043 | 0,013 | 0,066 | 2152 MiB |
+| large-v3 | GPU float16 | 0,021 | 0,032 | 0,016 | 0,115 | 4101 MiB |
+| large-v3 | GPU int8_float16 | 0,021 | 0,027 | 0,016 | 0,096 | 2248 MiB |
+| small | CPU int8 | 0,032 | — | 0,019 | 0,544 | — |
+| medium | CPU int8 | 0,032 | — | 0,021 | 2,202 | — |
+| large-v3 | CPU int8 | 0,021 | — | 0,016 | 3,849 | — |
+
+**Leitura honesta:** WER/CER são determinísticos (parâmetros fixos, `temperature=0`) e se repetiram entre execuções. `*` **RTF, latência e pico de VRAM são provisórios**: nas 11 medições a máquina estava com carga externa alta (outros trabalhos usando CPU/GPU; marcadas ⚠ no relatório), então não sustentam ranking de velocidade. Uma execução anterior, também sob concorrência, variou ~8× no RTF do mesmo modelo e ficou arquivada em `benchmarks/whisper_v1/historico_execucao_concorrente_2026-10-21/`. Fala sintética limpa não representa reunião real: o WER serve para comparar modelos entre si, não como taxa de erro de produção. Para números limpos, rode com a máquina ociosa e `--esperar-ocioso`; para fala real, `--audio` + `--referencia` (transcrição revisada por humano).
+
 ### 4. Reconstrução de diagramas
 
 O exportador recebe um replication_manifest.json com nós e conectores e gera:
@@ -242,6 +264,29 @@ O exportador recebe um replication_manifest.json com nós e conectores e gera:
 
 A Central tenta essa exportação depois do pipeline documental somente quando encontra um manifesto compatível na saída. O CLI Docling atual não produz esse manifesto sozinho; essa ponte permanece parcial e depende da saída OCR5.
 
+### 5. Compressão de vídeo
+
+`scripts/compressor_video_v1.py` e o notebook `notebooks/OCR Video/Compressor_Video_v1.ipynb` (input do vídeo + seleção do modo por widgets) reproduzem localmente, via FFmpeg, os modos dos compressores online pagos:
+
+| Modo | Como funciona |
+|---|---|
+| Tamanho alvo (MB) | bitrate calculado pela duração; *two-pass* em H.264/H.265; recalibra e recodifica se passar do alvo; resolução escolhida pelo bitrate disponível |
+| Percentual do original | mesmo motor, alvo = % × tamanho original |
+| Preset pequeno / médio / grande | CRF 30/26/21, resolução máxima 720p/1080p/original, AAC 96/128/192k |
+| Qualidade constante (CRF) | escala do x264, convertida para a escala de cada encoder |
+| Bitrate fixo | bitrate de vídeo em kbps |
+| Comparar | gera todos os presets (+ alvo em MB) e mostra a tabela |
+
+Codecs H.264, H.265 e AV1 em CPU e NVENC (GPU NVIDIA), detectados por teste na máquina. Opções de velocidade, resolução, FPS, áudio e container (MP4/MKV). Nunca aumenta resolução, FPS nem o bitrate além do original; nunca sobrescreve saídas (`_v2`, `_v3`); mede SSIM contra o original e registra cada execução em `saida_video/relatorio_compressao.jsonl`.
+
+Caso real: vídeo de 100,3 MB (113 s, 1918×1078) comprimido para 50 MB em H.264 two-pass → **46,9 MB, resolução mantida, SSIM 0,991**, em 134 s numa CPU de desktop.
+
+```bash
+python scripts/compressor_video_v1.py "video.mp4" --modo alvo --alvo-mb 50 --medir-qualidade
+python scripts/compressor_video_v1.py "video.mp4" --modo comparar --alvo-mb 50 --codec h265
+python scripts/compressor_video_v1.py --listar   # vídeos encontrados e codecs disponíveis
+```
+
 ## 🧩 Evolução por geração
 
 ### Documentos
@@ -252,7 +297,8 @@ A Central tenta essa exportação depois do pipeline documental somente quando e
 | OCR4 | RegionOCR + EasyOCR | crop por nó, upscale LANCZOS, DPI 450 e manifesto v2 | Preservado |
 | OCR5 | OpenCV + Hough + regras BPMN | NodeDetector, ConnectorDetector e manifesto v3 | Preservado |
 | OCR5 v2 | OCR5 + paralelismo | from_node/to_node, ground truth e filtro de falsos positivos | Ativo |
-| Docling v3 | Docling + DocLayNet + TableFormer | layout, tabelas, reading order e chunks RAG | Recomendado para documentos gerais |
+| Docling v3 | Docling + DocLayNet + TableFormer | layout, tabelas, reading order e chunks RAG | Preservado |
+| v4 / `ocr_core` | PyMuPDF + Tesseract + Docling (adapters) | contrato JSON versionado, erros tipados, chunks ancorados, `max_pages` real, idempotência por config | **Recomendado para documentos gerais** |
 
 ### Áudio, vídeo e web
 
@@ -267,11 +313,15 @@ A Central tenta essa exportação depois do pipeline documental somente quando e
 
 | Módulo | Responsabilidade | Saídas principais |
 |---|---|---|
-| scripts/central_cognitiva_v3.py | watcher, roteamento, fila e auditoria | diretórios por job + SQLite |
-| scripts/docling_pipeline_v3.py | layout, tabelas, reading order e chunks | Markdown, JSON e chunks RAG |
+| src/ocr_core/ | motor documental reutilizável: `extract(path, config) -> DocumentResult` | `document_result.json` (schema em `schemas/`), Markdown, chunks ancorados |
+| scripts/docling_pipeline_v4.py | CLI do `ocr_core` (sucessor do v3) | idem; exit 0/3/2 = COMPLETED/PARTIAL/FAILED |
+| scripts/central_cognitiva_v4.py | watcher com debounce, idempotência por pipeline/config, timeout, DLQ | diretórios por job + `central_cognitiva_v4.sqlite` |
+| scripts/central_cognitiva_v3.py | watcher, roteamento, fila e auditoria (preservado) | diretórios por job + SQLite |
+| scripts/docling_pipeline_v3.py | layout, tabelas, reading order e chunks (preservado) | Markdown, JSON e chunks RAG |
 | scripts/extrator_multimodal_v3.py | mídia local/web e transcrição | TXT, SRT, VTT, JSON, XLSX e HTML |
 | scripts/extrator_audio_v4.py | diagnóstico DSP, tratamento de voz e transcrição com confiança | TXT com tempo, TXT, SRT, VTT, JSON e XLSX |
 | scripts/laboratorio_audio_v5.py + scripts/matlab, scripts/octave | comparação de 19 tratamentos de sinal, diarização e alinhamento | JSON/CSV de métricas, WAVs tratados, relatório Markdown |
+| scripts/compressor_video_v1.py | compressão de vídeo por alvo em MB, %, presets, CRF ou bitrate (CPU/NVENC) | MP4/MKV + SSIM + relatório JSONL |
 | scripts/manifest_to_diagram.py | reconstrução de processos | MMD, MD, draw.io e BPMN |
 | scripts/docflow.py | análise e reconstrução local sem LLM | JSON, PNG, SVG, PPTX e DOCX |
 | scripts/run_ocr3_backtest.py | pipeline OCR3 e comparação | artefatos OCR e métricas |
@@ -281,6 +331,10 @@ A Central tenta essa exportação depois do pipeline documental somente quando e
 | notebooks/OCR Audio | experimentos de transcrição por geração | transcrições e relatórios |
 | tests/test_v3_components.py | testes locais dos componentes v3 | validação unitária leve |
 | tests/test_extrator_audio_v4.py | DSP com sinal sintético, heurísticas de confiança e exportação v4 (sem GPU) | validação unitária leve |
+| tests/test_compressor_video_v1.py | planejamento de bitrate/presets e compressão real de vídeo sintético | 16 testes |
+| tests/test_ocr_core.py | roteamento, PDF nativo, OCR, idempotência, schema e chunks do `ocr_core` | 19 testes |
+| tests/test_central_cognitiva_v4.py | verificação por manifesto, idempotência, colisão, timeout, DLQ e debounce | 15 testes |
+| tests/test_docling_pipeline_v4.py | CLI v4 ponta a ponta (Docling real opt-in) | 3 testes + 1 opt-in |
 
 Os scripts gerar_*.py restantes preservam estudos de reconstrução de apresentações, fluxos, organogramas e shapes editáveis que serviram como casos de desenvolvimento do pipeline.
 
@@ -304,6 +358,8 @@ Os scripts gerar_*.py restantes preservam estudos de reconstrução de apresenta
 
 | Pipeline | Artefato | Uso downstream |
 |---|---|---|
+| ocr_core / v4 | `document_result.json` — contrato `ocr-core/document-result/1.0.0` ([schema](schemas/document_result.schema.json)) | integração por outros repositórios: status, proveniência (sha256, parser e versão medida, config_hash, idempotency_key), páginas, blocos com bbox/âncora, tabelas, erros |
+| ocr_core / v4 | `<nome>_chunks_rag.json` (só se utilizável) | embeddings com `document_id`, páginas e âncoras de origem |
 | Docling | Markdown estruturado | leitura humana, indexação e RAG |
 | Docling | JSON hierárquico | integração programática |
 | Docling | chunks RAG em JSON | embeddings e recuperação |
@@ -382,15 +438,37 @@ py -3.10 scripts/docflow.py export-pptx saida_docflow/analysis.json --out recons
 py -3.10 scripts/docflow.py export-docx saida_docflow/analysis.json --out reconstruido.docx
 ```
 
-### 5. Processe um documento com Docling
+### 5. Processe um documento (v4 / `ocr_core`)
 
 ```powershell
-py -3.10 scripts/docling_pipeline_v3.py documento.pdf `
-  --saida saida_docling `
-  --ocr tesseract
+# CLI v4: auto = PDF nativo (PyMuPDF) + OCR Tesseract em páginas escaneadas; imagens via Tesseract
+py -3.10 scripts/docling_pipeline_v4.py documento.pdf --saida saida_docling --max-pages 20
+
+# layout profundo e tabelas com Docling (modelos baixados no 1º uso)
+py -3.10 scripts/docling_pipeline_v4.py documento.pdf --saida saida_docling --engine docling
+
+# Central v4 processando uma pasta uma vez
+py -3.10 scripts/central_cognitiva_v4.py --watch-dir central_entrada --out-dir central_saida --run-once
 ```
 
-As opções de OCR são tesseract e easyocr. O pipeline tenta usar Docling e possui fallback textual, mas a instalação dos modelos e bibliotecas de Document AI deve existir no ambiente.
+Uso como biblioteca (outro repositório):
+
+```powershell
+py -3.10 -m pip install -e .          # instala o pacote ocr-core em modo editável
+```
+
+```python
+from ocr_core import extract, ExtractionConfig, Status
+from ocr_core.chunking import chunks_for_index
+
+r = extract("desenho.pdf", ExtractionConfig(max_pages=5))
+if r.status is not Status.FAILED:
+    for b in r.blocks:
+        print(b.page, b.bbox, b.evidence.anchor, b.text)
+    chunks = chunks_for_index(r)   # levanta NotIndexableError se não houver conteúdo utilizável
+```
+
+O Docling v3 continua disponível (`scripts/docling_pipeline_v3.py ... --ocr tesseract`), com as limitações registradas na auditoria.
 
 ### 6. Transcreva áudio, vídeo ou mídia web
 
@@ -444,14 +522,16 @@ Ambiente usado (Python 3.10 global, Windows, RTX 3060 Ti): `torch 2.13+cu126` n�
 Coloque os arquivos em central_entrada e execute uma varredura:
 
 ```powershell
-py -3.10 scripts/central_cognitiva_v3.py `
+py -3.10 scripts/central_cognitiva_v4.py `
   --watch-dir central_entrada `
   --out-dir central_saida `
   --modelo medium `
+  --doc-engine auto `
+  --timeout 3600 `
   --run-once
 ```
 
-Para manter o monitoramento ativo, retire --run-once. O pacote watchdog ativa eventos de filesystem; sem ele, o processo usa polling. A opção --force ignora a deduplicação por hash.
+Para manter o monitoramento ativo, retire --run-once. O pacote watchdog ativa eventos de filesystem (com debounce); sem ele, o processo usa polling por assinatura de tamanho/mtime. A opção --force reprocessa mesmo com a chave já concluída; `--max-attempts` define quantas falhas levam a `DEAD_LETTER`. A v3 (`central_cognitiva_v3.py`) segue disponível com os mesmos argumentos de antes e banco próprio.
 
 ### 8. Explore os notebooks
 
@@ -471,7 +551,37 @@ Para manter o monitoramento ativo, retire --run-once. O pacote watchdog ativa ev
 
 ## 🧪 Validação
 
-### Verificado nesta revisão
+### Verificado em 2026-10-22 (suíte completa, versão 3.1.0)
+
+Comando: `py -3.10 -m pytest -q -p no:cacheprovider <arquivos>` com `PYTHONPATH=src` (Python 3.10, Windows 11).
+
+| Execução | Resultado |
+|---|---|
+| `test_ocr_core`, `test_central_cognitiva_v4`, `test_docling_pipeline_v4`, `test_benchmark_whisper_v1`, `test_v3_components`, `test_compressor_video_v1` | **84 passed, 1 skipped** em 246 s (o skip é o teste Docling real, que exige `OCR_RUN_DOCLING=1`) |
+| `test_extrator_audio_v4` | **13 passed** em 72 s |
+| `test_laboratorio_audio_v5` | NOT_RUN — não conclui neste ambiente |
+
+Total: **97 aprovados**. O teste de Docling real (opt-in) foi aprovado em 20/10 (309 s), abaixo.
+
+### Verificado na revisão da trilha documental (2026-10-20)
+
+Comando: `py -3.10 -m pytest tests -q` (por arquivo, Python 3.10, Windows 11).
+
+| Suíte | Resultado |
+|---|---|
+| `tests/test_ocr_core.py` | 19 PASS (inclui OCR Tesseract real em imagem sintética) |
+| `tests/test_central_cognitiva_v4.py` | 15 PASS (processadores falsos; sem GPU/Whisper) |
+| `tests/test_docling_pipeline_v4.py` | 3 PASS + 1 opt-in `OCR_RUN_DOCLING=1` PASS (Docling 2.107 real, 309 s com carga de modelos) |
+| `tests/test_v3_components.py` | 6 PASS |
+| `tests/test_compressor_video_v1.py` | 16 PASS |
+| `tests/test_extrator_audio_v4.py` | 13 PASS |
+| `tests/test_laboratorio_audio_v5.py` | NOT_RUN — não conclui neste ambiente (trava após 10 testes; problema pré-existente, fora desta revisão) |
+
+- os 13 achados da auditoria estão em [`docs/AUDIT_VERIFIED.md`](docs/AUDIT_VERIFIED.md); A-01 e A-02 foram reproduzidos executando o v3;
+- fixtures geradas em tempo de teste (PyMuPDF/Pillow) — nenhum documento real ou binário novo versionado;
+- **não verificado**: documentos reais escaneados em lote, desempenho por página, EasyOCR dentro do `ocr_core` (não é usado), Central v4 com Whisper real.
+
+### Verificado na revisão de 2026-09-29
 
 - compilação dos dois componentes v3 e da suíte de testes;
 - 6 testes aprovados com Python 3.10;
@@ -515,7 +625,7 @@ Esses números vêm de **uma** gravação; servem para comparar configurações 
 - diarização ECAPA (3 falantes no trecho típico, plausível mas sem gabarito), alinhamento WhisperX (195 palavras) e separação MossFormer2 executados;
 - **não verificado**: WER/CER (aguarda gabarito humano), diarização pyannote (`BLOCKED_BY_CONFIGURATION`: sem `HF_TOKEN`), APIs pagas (apenas registradas).
 
-## 📊 Resultado atual
+## 📊 Resultados
 
 O repositório entrega hoje:
 
@@ -530,6 +640,31 @@ O repositório entrega hoje:
 - testes leves que não exigem modelo, câmera, GPU ou rede.
 
 O resultado mais importante é a separação entre **extração**, **representação estruturada** e **exportação**. Isso permite evoluir cada etapa sem acoplar toda a solução a um único motor.
+
+### Trilha documental v4 (`ocr_core`)
+
+- 19 testes do `ocr_core` (incluem OCR Tesseract real em imagem sintética), 15 da Central v4 e 3 do pipeline v4 aprovados em 22/10/2026; Docling 2.107 real aprovado em 20/10 (309 s com carga de modelos);
+- A-01 e A-02 da auditoria foram **reproduzidos** no v3 antes da correção: um `.docx` virava o texto `"Processamento de relatorio.docx"` e um Tesseract inexistente virava `texto: ''` sem erro registrado — origem em [`docs/AUDIT_VERIFIED.md`](docs/AUDIT_VERIFIED.md).
+
+### Benchmark Whisper v1 (faster-whisper, RTX 3060 Ti, áudio sintético de 94 s)
+
+Fonte: [`benchmarks/whisper_v1/RELATORIO.md`](benchmarks/whisper_v1/RELATORIO.md), gerado por `scripts/benchmark_whisper_v1.py` em 22/10/2026. O áudio é fala sintética (voz SAPI local) de 187 palavras, com texto-verdade conhecido: o **WER/CER compara os modelos entre si numa fala limpa e regular**; não representa fala espontânea de reunião.
+
+| Modelo | Disp. / compute | Condição | WER | CER | RTF* | VRAM pico Δ* (MiB) |
+|---|---|---|---|---|---|---|
+| small | GPU float16 | limpo | 0,032 | 0,019 | 0,045 | 898 |
+| small | GPU float16 | ruído 10 dB | 0,048 | 0,021 | 0,049 | 759 |
+| medium | GPU float16 | limpo | 0,021 | 0,013 | 0,066 | 2152 |
+| medium | GPU float16 | ruído 10 dB | 0,043 | 0,029 | 0,060 | 2156 |
+| large-v3 | GPU float16 | limpo | 0,021 | 0,016 | 0,115 | 4101 |
+| large-v3 | GPU float16 | ruído 10 dB | 0,032 | 0,026 | 0,102 | 4036 |
+| large-v3 | GPU int8_float16 | limpo | 0,021 | 0,016 | 0,096 | 2248 |
+| large-v3 | GPU int8_float16 | ruído 10 dB | 0,027 | 0,022 | 0,185 | 2288 |
+| small | CPU int8 | limpo | 0,032 | 0,019 | 0,544 | — |
+| medium | CPU int8 | limpo | 0,032 | 0,021 | 2,202 | — |
+| large-v3 | CPU int8 | limpo | 0,021 | 0,016 | 3,849 | — |
+
+\* **Provisórios.** As 11 linhas foram medidas com carga externa alta (outros processos usando CPU e GPU), sinalizadas com ⚠ no relatório. RTF e latência **não devem ser usados para ranquear modelos**: numa rodada anterior, também sob concorrência (arquivada em [`benchmarks/whisper_v1/historico_execucao_concorrente_2026-10-21/`](benchmarks/whisper_v1/historico_execucao_concorrente_2026-10-21/)), o mesmo modelo variou cerca de 8× em RTF. A VRAM é o pico do dispositivo menos a linha de base (NVML no Windows não separa por processo). O que sustenta leitura: WER/CER entre modelos, e a ordem de grandeza GPU (RTF 0,05–0,19) contra CPU (RTF 0,54–3,85).
 
 ## 🚀 Aplicações
 
@@ -584,6 +719,8 @@ OCR/
 │       ├── Extrator_Audio_Profissional.ipynb
 │       └── Extrator_OCR_Profissional.ipynb
 ├── scripts/
+│   ├── central_cognitiva_v4.py
+│   ├── docling_pipeline_v4.py
 │   ├── central_cognitiva_v3.py
 │   ├── docling_pipeline_v3.py
 │   ├── extrator_multimodal_v3.py
@@ -597,10 +734,21 @@ OCR/
 │   ├── run_ocr4_superocr.py
 │   ├── gerar_ocr5_notebook.py
 │   └── gerar_*.py
+├── src/ocr_core/              (motor documental: extract, adapters, schema, chunking, CLI)
+├── schemas/
+│   └── document_result.schema.json
+├── docs/
+│   ├── AUDIT_VERIFIED.md
+│   └── adr/                    (0001 motor reutilizável, 0002 local × nuvem)
 ├── tests/
+│   ├── test_ocr_core.py
+│   ├── test_central_cognitiva_v4.py
+│   ├── test_docling_pipeline_v4.py
 │   ├── test_v3_components.py
+│   ├── test_compressor_video_v1.py
 │   ├── test_extrator_audio_v4.py
 │   └── test_laboratorio_audio_v5.py
+├── pyproject.toml              (pacote ocr-core)
 ├── historico/
 │   ├── README.md
 │   ├── anotacoes_originais/
@@ -633,11 +781,12 @@ O notebook OCR5 v2 é gerado por scripts/gerar_ocr5_notebook.py. Para alterá-lo
 
 ### Engenharia
 
-- não há arquivo único de dependências ou lockfile;
+- só o `ocr_core` tem `pyproject.toml`; as gerações antigas não têm lockfile;
 - algumas células de notebook instalam pacotes dinamicamente;
 - binários Windows de FFmpeg e Poppler estão versionados e aumentam o tamanho do repositório;
-- a Central Cognitiva é local e single-host, sem Redis, workers distribuídos, API ou autenticação;
-- subprocessos capturam a saída em memória e ainda não possuem política avançada de retry;
+- a Central Cognitiva é local e single-host, sem Redis, workers distribuídos, API ou autenticação; a v4 processa um job por vez;
+- a Central v3 (preservada) ainda tem os defeitos A-04 a A-08 — use a v4;
+- a ponte automática Docling → diagramas depende de um `replication_manifest.json` que o pipeline documental não gera (A-14);
 - os notebooks históricos podem exigir versões diferentes de bibliotecas.
 
 ### Documentos
@@ -668,8 +817,9 @@ O notebook OCR5 v2 é gerado por scripts/gerar_ocr5_notebook.py. Para alterá-lo
 
 ### Curto prazo
 
-- consolidar dependências por perfil de execução;
-- adicionar fixtures públicas e testes dos CLIs;
+- consolidar dependências por perfil de execução (o `ocr_core` já tem extras `ocr`, `docling`, `central`, `test`);
+- benchmark do `ocr_core` em documentos escaneados públicos (CER/WER por resolução e tempo por página);
+- ligar a saída do `ocr_core` ao OCR5 (ponte de diagramas, A-14);
 - validar notebooks de ponta a ponta em ambiente limpo;
 - documentar instalação de Tesseract, Poppler, FFmpeg, Docling e CUDA;
 - corrigir ou isolar o hang histórico do EasyOCR no script OCR4 standalone.
@@ -692,6 +842,25 @@ O notebook OCR5 v2 é gerado por scripts/gerar_ocr5_notebook.py. Para alterá-lo
 
 O backlog detalhado, incluindo itens implementados, descartados e suas justificativas, está em [ROADMAP.md](ROADMAP.md).
 
+## 🔮 Próximos Passos
+
+**Concluídos nesta versão (3.1.0)**
+- ✅ `ocr_core` com contrato JSON versionado, proveniência e erros tipados; Docling/Central v4 sem texto fictício;
+- ✅ auditoria da trilha documental com evidência por linha (`docs/AUDIT_VERIFIED.md`);
+- ✅ compressor de vídeo v1, laboratório de áudio v5 e benchmark Whisper v1.
+
+**Dependem de terceiros ou de material externo**
+- gabarito humano revisado para WER/CER do laboratório de áudio v5 (as referências atuais são rascunhos);
+- `HF_TOKEN` para a diarização pyannote (`BLOCKED_BY_CONFIGURATION`);
+- pacote de idioma `por` do Tesseract (hoje só `eng` instalado nesta máquina);
+- documentos escaneados reais e públicos para benchmark de OCR.
+
+**Próximos passos técnicos**
+- refazer o benchmark Whisper numa máquina realmente ociosa (`--esperar-ocioso`) para RTF/latência/VRAM confiáveis;
+- repetir o benchmark com fala real e referência revisada por humano (`--audio` + `--referencia`);
+- ligar a saída do `ocr_core` ao OCR5 (ponte Docling→OCR5, achado A-14 do `docs/AUDIT_VERIFIED.md`);
+- consumo do `ocr_core` pelo [Engineering-CAD-AI](https://github.com/Yuri-Fernando/Engineering-CAD-AI) por adapter opcional (já implementado lá; falta empacotar o `ocr_core` como dependência versionada).
+
 ## 🔭 Visão de longo prazo
 
 A direção do projeto é uma plataforma local em que documentos e mídia entram por uma fila única e saem como evidências estruturadas, versionadas e interoperáveis. Nesse desenho, OCR e transcrição são apenas a primeira camada; o valor maior está na recuperação de relações, validação de qualidade e preparação segura para sistemas analíticos e agentes.
@@ -705,6 +874,17 @@ A direção do projeto é uma plataforma local em que documentos e mídia entram
 | [PAINEL_MESTRE.md](PAINEL_MESTRE.md) | matriz de módulos, ambiente e registro mestre |
 | [ROADMAP.md](ROADMAP.md) | backlog priorizado e itens descartados |
 | [historico/README.md](historico/README.md) | política de preservação histórica |
+| [docs/AUDIT_VERIFIED.md](docs/AUDIT_VERIFIED.md) | auditoria da trilha documental com evidência por linha |
+| [docs/adr/](docs/adr/) | decisões: motor reutilizável e política local × nuvem |
+| [schemas/document_result.schema.json](schemas/document_result.schema.json) | contrato JSON do `ocr_core` |
+
+## 🔗 Projetos Relacionados
+
+| Projeto | Relação |
+|---|---|
+| [Engineering-CAD-AI](https://github.com/Yuri-Fernando/Engineering-CAD-AI) | usa o `ocr_core` (adapter opcional, feature flag) para extrair carimbo e texto de PDFs antes de montar o Engineering IR |
+| [OmniMind_AI_OS](https://github.com/Yuri-Fernando/OmniMind_AI_OS) | runtime de agentes e RAG que pode consumir os chunks ancorados do `ocr_core` |
+| [RealTime-ML-Inference-Lab](https://github.com/Yuri-Fernando/RealTime-ML-Inference-Lab) | serving de inferência em GPU; compartilha a metodologia de medir carga externa antes de benchmarks |
 
 ## Licença
 
