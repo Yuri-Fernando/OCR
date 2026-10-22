@@ -884,7 +884,7 @@ A direção do projeto é uma plataforma local em que documentos e mídia entram
 |---|---|
 | [Engineering-CAD-AI](https://github.com/Yuri-Fernando/Engineering-CAD-AI) | usa o `ocr_core` (adapter opcional, feature flag) para extrair carimbo e texto de PDFs antes de montar o Engineering IR |
 | [OmniMind_AI_OS](https://github.com/Yuri-Fernando/OmniMind_AI_OS) | runtime de agentes e RAG que pode consumir os chunks ancorados do `ocr_core` |
-| [RealTime-ML-Inference-Lab](https://github.com/Yuri-Fernando/RealTime-ML-Inference-Lab) | serving de inferência em GPU; compartilha a metodologia de medir carga externa antes de benchmarks |
+| [RealTime-ML-Inference-Lab](https://github.com/Yuri-Fernando/RealTime-ML-Inference-Lab) | serving de inferência em GPU; o runner do benchmark de quantização também espera a GPU ficar ociosa antes de medir |
 
 ## Licença
 
