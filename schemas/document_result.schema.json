@@ -1,0 +1,480 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Yuri-Fernando/OCR/schemas/document_result.schema.json",
+  "title": "DocumentResult",
+  "description": "Saída do motor documental ocr_core. Campos desconhecidos são null; nada é inferido.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "document_id",
+    "status",
+    "is_usable",
+    "provenance",
+    "config",
+    "pages",
+    "blocks",
+    "tables",
+    "errors",
+    "warnings",
+    "quality"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "ocr-core/document-result/1.0.0"
+    },
+    "document_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "enum": [
+        "COMPLETED",
+        "PARTIAL",
+        "FAILED"
+      ]
+    },
+    "is_usable": {
+      "type": "boolean"
+    },
+    "config": {
+      "type": "object"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_name",
+        "file_sha256",
+        "file_size",
+        "detected_format",
+        "parser",
+        "parser_version",
+        "ocr_engine",
+        "ocr_engine_version",
+        "ocr_lang_used",
+        "package_version",
+        "pipeline_version",
+        "config_hash",
+        "idempotency_key",
+        "tenant_id",
+        "created_at",
+        "processing_location"
+      ],
+      "properties": {
+        "source_name": {
+          "type": "string"
+        },
+        "file_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "file_size": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "detected_format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parser": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parser_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ocr_engine": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ocr_engine_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ocr_lang_used": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "package_version": {
+          "type": "string"
+        },
+        "pipeline_version": {
+          "type": "string"
+        },
+        "config_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "idempotency_key": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "tenant_id": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "processing_location": {
+          "const": "local"
+        }
+      }
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "page_number",
+          "width",
+          "height",
+          "unit",
+          "method",
+          "status",
+          "char_count",
+          "block_count"
+        ],
+        "properties": {
+          "page_number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "width": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "height": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "OK",
+              "FAILED"
+            ]
+          },
+          "char_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "block_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "block_id",
+          "page",
+          "kind",
+          "text",
+          "bbox",
+          "bbox_unit",
+          "evidence"
+        ],
+        "properties": {
+          "block_id": {
+            "type": "string"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bbox": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "bbox_unit": {
+            "enum": [
+              "pt",
+              "px"
+            ]
+          },
+          "evidence": {
+            "type": "object",
+            "required": [
+              "method",
+              "engine",
+              "anchor",
+              "confidence"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "method": {
+                "enum": [
+                  "native_text",
+                  "ocr",
+                  "docling"
+                ]
+              },
+              "engine": {
+                "type": "string"
+              },
+              "anchor": {
+                "type": "string",
+                "minLength": 1
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "table_id",
+          "page",
+          "bbox",
+          "bbox_unit",
+          "n_rows",
+          "n_cols",
+          "cells",
+          "evidence"
+        ],
+        "properties": {
+          "table_id": {
+            "type": "string"
+          },
+          "page": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "bbox": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bbox_unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "n_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "n_cols": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "evidence": {
+            "type": "object",
+            "required": [
+              "method",
+              "engine",
+              "anchor",
+              "confidence"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "method": {
+                "enum": [
+                  "native_text",
+                  "ocr",
+                  "docling"
+                ]
+              },
+              "engine": {
+                "type": "string"
+              },
+              "anchor": {
+                "type": "string",
+                "minLength": 1
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reason_code",
+          "message",
+          "stage",
+          "page",
+          "recoverable"
+        ],
+        "properties": {
+          "reason_code": {
+            "enum": [
+              "CORRUPT_INPUT",
+              "ENCRYPTED_INPUT",
+              "INPUT_NOT_FOUND",
+              "INVALID_CONFIG",
+              "MISSING_DEPENDENCY",
+              "NO_TEXT_FOUND",
+              "NO_TEXT_LAYER",
+              "OCR_ENGINE_ERROR",
+              "OCR_LANGUAGE_UNAVAILABLE",
+              "PARSER_ERROR",
+              "TABLE_EXTRACTION_FAILED",
+              "UNSUPPORTED_FORMAT"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "page": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "recoverable": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pages_total",
+        "pages_processed",
+        "pages_failed",
+        "truncated",
+        "coverage"
+      ],
+      "properties": {
+        "pages_total": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "pages_processed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pages_failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "coverage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  }
+}

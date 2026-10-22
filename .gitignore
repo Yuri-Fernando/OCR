@@ -42,3 +42,18 @@ central_entrada/
 central_saida/
 saida_diagramas/
 *.sqlite
+
+# Configuração local do VS Code (caminho do Python 3.10 desta máquina)
+.vscode/
+
+# Compressor de vídeo: saídas e vídeos de entrada soltos na raiz
+saida_video/
+/*.mp4
+/*.mov
+/*.mkv
+/*.avi
+/*.webm
+
+# Pacote ocr_core (artefatos de build)
+*.egg-info/
+build/

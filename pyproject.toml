@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ocr-core"
+version = "0.1.0"
+description = "Motor documental local: PDF nativo, OCR (Tesseract) e Docling opcional, com saída JSON versionada e proveniência."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Yuri Fernando Dubbern" }]
+dependencies = [
+    "PyMuPDF>=1.24",
+    "Pillow>=10",
+]
+
+[project.optional-dependencies]
+ocr = ["pytesseract>=0.3.10"]          # requer o binário Tesseract instalado no sistema
+docling = ["docling>=2.0"]             # layout profundo + TableFormer (modelos baixados no 1º uso)
+central = ["watchdog>=4"]              # Central Cognitiva v4 em modo evento
+test = ["pytest>=8", "jsonschema>=4"]
+
+[project.scripts]
+ocr-core = "ocr_core.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
