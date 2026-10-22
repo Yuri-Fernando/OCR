@@ -1,0 +1,1 @@
+Execucao ARQUIVADA: medida enquanto outros trabalhos usavam CPU/GPU (varias linhas incompletas/instaveis; RTF do mesmo modelo variou ~8x). Nao usar para comparar modelos. Mantida apenas como historico.

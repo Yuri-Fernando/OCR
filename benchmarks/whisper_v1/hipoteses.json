@@ -1,0 +1,79 @@
+[
+  {
+    "modelo": "small",
+    "device": "cuda",
+    "compute_type": "float16",
+    "condicao": "limpo",
+    "hipotese": "O relatório trimestral mostra que a receita cresceu 12% em relação ao período anterior. A equipe de engenharia concluiu a migração do sistema de pagamentos para a nova plataforma na quinta-feira. Precisamos revisar o contrato com o fornecedor antes do fim do mês, porque o prazo de renovação está se aproximando. Durante a reunião, o gerente explicou que a falha no servidor foi causada por um erro de configuração no balanceador de carga. Os resultados dos testes indicam que o novo modelo reduz o tempo de resposta pela metade sem perda de qualidade. Na próxima semana, vamos apresentar a proposta aos clientes e coletar sugestões para a segunda versão do produto. A análise dos dados revelou que a maior parte das reclamações está concentrada em três regiões do país. Lembrice de enviar o documento assinado até sexta-feira, para que o Departamento Jurídico possa concluir a verificação. O treinamento da equipe de atendimento começa na segunda-feira às 9 horas, na sala de reuniões do segundo andar. Se o orçamento for aprovado, instalaremos os novos equipamentos ainda neste trimestre e atualizaremos a documentação."
+  },
+  {
+    "modelo": "small",
+    "device": "cuda",
+    "compute_type": "float16",
+    "condicao": "ruido_10db",
+    "hipotese": "O relatório trimestral mostra que a receita cresceu 12% em relação ao período anterior. A equipe de engenharia concluiu a migração do sistema de pagamentos para a nova plataforma na quinta-feira. Precisamos revisar o contrato com o fornecedor antes do fim do mês, porque o prazo de renovação está se aproximando. Durante a reunião, o gerente explicou que a falha no servidor foi causada por um erro de configuração no balanceador de carga. Os resultados dos testes indicam que o novo modelo reduz o tempo de resposta pela metade sem perda de qualidade. Na próxima semana, vamos apresentar a proposta aos clientes de coletar sugestões para a segunda versão do produto. A análise dos dados revelou que a maior parte das reclamações está concentrada em três regiões do país. Lembrisse de enviar o documento assinado até sexta-feira para que o Departamento Jurídico possa concluir a verificação. O treinamento da equipe de atendimento começa na segunda-feira às nove horas, na sala de reuniões do segundo andar. o mostramento por aprovado, instalaremos os novos equipamentos ainda neste trimestre e atualizaremos a documentação."
+  },
+  {
+    "modelo": "medium",
+    "device": "cuda",
+    "compute_type": "float16",
+    "condicao": "limpo",
+    "hipotese": "O relatório trimestral mostra que a receita cresceu 12% em relação ao período anterior. A equipe de engenharia concluiu a migração do sistema de pagamentos para a nova plataforma na quinta-feira. Precisamos revisar o contrato com o fornecedor antes do fim do mês, porque o prazo de renovação está se aproximando. Durante a reunião, o gerente explicou que a falha no servidor foi causada por um erro de configuração no balanceador de carga. Os resultados dos testes indicam que o novo modelo reduz o tempo de resposta pela metade sem perda de qualidade. Na próxima semana, vamos apresentar a proposta aos clientes e coletar sugestões para a segunda versão do produto. A análise dos dados revelou que a maior parte das reclamações está concentrada em três regiões do país. Lembri-se de enviar o documento assinado até sexta-feira, para que o Departamento Jurídico possa concluir a verificação. O treinamento da equipe de atendimento começa na segunda-feira às nove horas, na sala de reuniões do segundo andar. Se o orçamento for aprovado, instalaremos os novos equipamentos ainda neste trimestre e atualizaremos a documentação."
+  },
+  {
+    "modelo": "medium",
+    "device": "cuda",
+    "compute_type": "float16",
+    "condicao": "ruido_10db",
+    "hipotese": "O relatório trimestral mostra que a receita cresceu 12% em relação ao período anterior. A equipe de engenharia concluiu a migração do sistema de pagamentos para a nova plataforma na quinta-feira. Precisamos revisar o contrato com o fornecedor antes do fim do mês, porque o prazo de renovação está se aproximando. Durante a reunião, o gerente explicou que a falha no servidor foi causada por um erro de configuração no balanceador de carga. Os resultados dos testes indicam que o novo modelo reduz o tempo de resposta pela metade sem perda de qualidade. Na próxima semana, vamos apresentar a proposta aos clientes de coletar sugestões para a segunda versão do produto. A análise dos dados revelou que a maior parte das reclamações está concentrada em três regiões do país. Lembri-se de enviar o documento assinado até sexta-feira, para que o departamento jurídico possa concluir a verificação. O treinamento da equipe de atendimento começa na segunda-feira às 9h, na sala de reuniões do segundo andar. Se o investimento for aprovado, instalaremos os novos equipamentos ainda neste trimestre e atualizaremos a documentação."
+  },
+  {
+    "modelo": "large-v3",
+    "device": "cuda",
+    "compute_type": "float16",
+    "condicao": "limpo",
+    "hipotese": "O relatório trimestral mostra que a receita cresceu 12% em relação ao período anterior. A equipe de engenharia concluiu a migração do sistema de pagamentos para a nova plataforma na quinta-feira. Precisamos revisar o contrato com o fornecedor antes do fim do mês, porque o prazo de renovação está se aproximando. Durante a reunião, o gerente explicou que a falha no servidor foi causada por um erro de configuração no balanceador de carga Os resultados dos testes indicam que o novo modelo reduz o tempo de resposta pela metade sem perda de qualidade Na próxima semana, vamos apresentar a proposta aos clientes e coletar sugestões para a segunda versão do produto A análise dos dados revelou que a maior parte das reclamações está concentrada em três regiões do país. Lembre-se de enviar o documento assinado até sexta-feira, para que o departamento jurídico possa concluir a verificação. O treinamento da equipe de atendimento começa na segunda-feira às 9 horas, na sala de reuniões do segundo andar. Se o orçamento for aprovado, instalaremos os novos equipamentos ainda neste trimestre e atualizaremos a documentação."
+  },
+  {
+    "modelo": "large-v3",
+    "device": "cuda",
+    "compute_type": "float16",
+    "condicao": "ruido_10db",
+    "hipotese": "O relatório trimestral mostra que a receita cresceu 12% em relação ao período anterior. A equipe de engenharia concluiu a migração do sistema de pagamentos para a nova plataforma na quinta-feira. Precisamos revisar o contrato com o fornecedor antes do fim do mês, porque o prazo de renovação está se aproximando. Durante a reunião, o gerente explicou que a falha no servidor foi causada por um erro de configuração no balanceador de carga. Os resultados dos testes indicam que o novo modelo reduz o tempo de resposta pela metade sem perda de qualidade. Na próxima semana, vamos apresentar a proposta aos clientes e coletar sugestões para a segunda versão do produto. do produto. A análise dos dados revelou que a maior parte das reclamações está concentrada em três regiões do país. Lembre-se de enviar o documento assinado até sexta-feira, para que o departamento jurídico possa concluir a verificação. O treinamento da equipe de atendimento começa na segunda-feira às 9 horas, na sala de reuniões do segundo andar. Se o orçamento for aprovado, instalaremos os novos equipamentos ainda neste trimestre e atualizaremos a documentação."
+  },
+  {
+    "modelo": "large-v3",
+    "device": "cuda",
+    "compute_type": "int8_float16",
+    "condicao": "limpo",
+    "hipotese": "O relatório trimestral mostra que a receita cresceu 12% em relação ao período anterior. A equipe de engenharia concluiu a migração do sistema de pagamentos para a nova plataforma na quinta-feira. Precisamos revisar o contrato com o fornecedor antes do fim do mês, porque o prazo de renovação está se aproximando. Durante a reunião, o gerente explicou que a falha no servidor foi causada por um erro de configuração no balanceador de carga Os resultados dos testes indicam que o novo modelo reduz o tempo de resposta pela metade sem perda de qualidade Na próxima semana, vamos apresentar a proposta aos clientes e coletar sugestões para a segunda versão do produto A análise dos dados revelou que a maior parte das reclamações está concentrada em três regiões do país. Lembre-se de enviar o documento assinado até sexta-feira, para que o departamento jurídico possa concluir a verificação. O treinamento da equipe de atendimento começa na segunda-feira às 9 horas, na sala de reuniões do segundo andar. Se o orçamento for aprovado, instalaremos os novos equipamentos ainda neste trimestre e atualizaremos a documentação."
+  },
+  {
+    "modelo": "large-v3",
+    "device": "cuda",
+    "compute_type": "int8_float16",
+    "condicao": "ruido_10db",
+    "hipotese": "O relatório trimestral mostra que a receita cresceu 12% em relação ao período anterior. A equipe de engenharia concluiu a migração do sistema de pagamentos para a nova plataforma na quinta-feira. Precisamos revisar o contrato com o fornecedor antes do fim do mês, porque o prazo de renovação está se aproximando. Durante a reunião, o gerente explicou que a falha no servidor foi causada por um erro de configuração no balanceador de carga. Os resultados dos testes indicam que o novo modelo reduz o tempo de resposta pela metade sem perda de qualidade. Na próxima semana, vamos apresentar a proposta aos clientes e coletar sugestões para a segunda versão do produto. do produto. A análise dos dados revelou que a maior parte das reclamações está concentrada em três regiões do país. Lembre-se de enviar o documento assinado até sexta-feira, para que o departamento jurídico possa concluir a verificação. O treinamento da equipe de atendimento começa na segunda-feira às nove horas, na sala de reuniões do segundo andar. Se o orçamento for aprovado, instalaremos os novos equipamentos ainda neste trimestre e atualizaremos a documentação."
+  },
+  {
+    "modelo": "small",
+    "device": "cpu",
+    "compute_type": "int8",
+    "condicao": "limpo",
+    "hipotese": "O relatório trimestral mostra que a receita cresceu 12% em relação ao período anterior. A equipe de engenharia concluiu a migração do sistema de pagamentos para a nova plataforma na quinta-feira. Precisamos revisar o contrato com o fornecedor antes do fim do mês, porque o prazo de renovação está se aproximando. Durante a reunião, o gerente explicou que a falha no servidor foi causada por um erro de configuração no balanceador de carga. Os resultados dos testes indicam que o novo modelo reduz o tempo de resposta pela metade sem perda de qualidade. Na próxima semana, vamos apresentar a proposta aos clientes e coletar sugestões para a segunda versão do produto. A análise dos dados revelou que a maior parte das reclamações está concentrada em três regiões do país. Lembrice de enviar o documento assinado até sexta-feira, para que o Departamento Jurídico possa concluir a verificação. O treinamento da equipe de atendimento começa na segunda-feira às 9 horas, na sala de reuniões do segundo andar. Se o orçamento for aprovado, instalaremos os novos equipamentos ainda neste trimestre e atualizaremos a documentação."
+  },
+  {
+    "modelo": "medium",
+    "device": "cpu",
+    "compute_type": "int8",
+    "condicao": "limpo",
+    "hipotese": "O relatório trimestral mostra que a receita cresceu 12% em relação ao período anterior. A equipe de engenharia concluiu a migração do sistema de pagamentos para a nova plataforma na quinta-feira. Precisamos revisar o contrato com o fornecedor antes do fim do mês, porque o prazo de renovação está se aproximando. Durante a reunião, o gerente explicou que a falha no servidor foi causada por um erro de configuração no balanceador de carga. Os resultados dos testes indicam que o novo modelo reduz o tempo de resposta pela metade sem perda de qualidade. Na próxima semana, vamos apresentar a proposta aos clientes e coletar sugestões para a segunda versão do produto. A análise dos dados revelou que a maior parte das reclamações está concentrada em três regiões do país. Lembri-se de enviar o documento assinado até sexta-feira, para que o departamento jurídico possa concluir a verificação. O treinamento da equipe de atendimento começa na segunda-feira às 9h, na sala de reuniões do segundo andar. Se o orçamento for aprovado, instalaremos os novos equipamentos ainda neste trimestre e atualizaremos a documentação."
+  },
+  {
+    "modelo": "large-v3",
+    "device": "cpu",
+    "compute_type": "int8",
+    "condicao": "limpo",
+    "hipotese": "O relatório trimestral mostra que a receita cresceu 12% em relação ao período anterior. A equipe de engenharia concluiu a migração do sistema de pagamentos para a nova plataforma na quinta-feira. Precisamos revisar o contrato com o fornecedor antes do fim do mês, porque o prazo de renovação está se aproximando. Durante a reunião, o gerente explicou que a falha no servidor foi causada por um erro de configuração no balanceador de carga Os resultados dos testes indicam que o novo modelo reduz o tempo de resposta pela metade sem perda de qualidade Na próxima semana, vamos apresentar a proposta aos clientes e coletar sugestões para a segunda versão do produto A análise dos dados revelou que a maior parte das reclamações está concentrada em três regiões do país. Lembre-se de enviar o documento assinado até sexta-feira, para que o Departamento Jurídico possa concluir a verificação. O treinamento da equipe de atendimento começa na segunda-feira às 9 horas, na sala de reuniões do segundo andar. Se o orçamento for aprovado, instalaremos os novos equipamentos ainda neste trimestre e atualizaremos a documentação."
+  }
+]

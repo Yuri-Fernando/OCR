@@ -1,0 +1,6 @@
+modelo,device,compute_type,condicao,duracao_audio_s,repeticoes,status,carga_modelo_s,latencia_media_s,latencia_min_s,rtf,wer,cer,n_palavras_ref,vram_base_mib,vram_pico_abs_mib,vram_pico_delta_mib,ram_pico_mib,carga_cpu_pct,carga_gpu_pct,carga_externa_alta,erro
+small,cuda,float16,limpo,94.06,2,OK,45.27,6.25,5.76,0.0664,0.0321,0.0187,187,1654.0,2557.0,902.0,1153.0,76.4,32.0,True,
+small,cuda,float16,ruido_10db,94.06,2,OK,10.77,49.71,44.14,0.5285,0.0481,0.0214,187,8146.0,8161.0,15.0,2044.0,95.9,28.0,True,
+medium,cuda,float16,limpo,94.06,2,OK,27.2,47.58,43.24,0.5059,0.0214,0.0134,187,7788.0,8151.0,364.0,3319.0,65.5,100.0,True,
+medium,cuda,float16,ruido_10db,94.06,2,OK,25.31,48.31,47.98,0.5136,0.0428,0.0286,187,7738.0,8046.0,308.0,3177.0,76.4,100.0,True,
+large-v3,cuda,float16,limpo,94.06,2,OK,46.77,14.52,13.69,0.1543,0.0214,0.0161,187,1576.0,5930.0,4353.0,4078.0,99.0,28.0,True,
