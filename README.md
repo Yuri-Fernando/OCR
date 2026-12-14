@@ -79,20 +79,11 @@ As gerações continuam lado a lado para preservar experimentos reproduzíveis e
 
 ## 🔬 Linha de pesquisa e desenvolvimento
 
-```text
-Aquisição local
-      ↓
-OCR / Speech-to-Text
-      ↓
-Layout, regiões e relações
-      ↓
-Representação intermediária estruturada
-      ↓
-Métricas e validação
-      ↓
-Exportação / reconstrução / RAG
-      ↓
-Automação de workflows e agentes de IA
+```mermaid
+flowchart TB
+    a["Aquisição local"] --> b["OCR / Speech-to-Text"] --> c["Layout, regiões e relações"]
+    c --> d["Representação intermediária estruturada"] --> e["Métricas e validação"]
+    e --> f["Exportação / reconstrução / RAG"] --> g["Automação de workflows e agentes de IA"]
 ```
 
 O foco não é somente reconhecer caracteres. O objetivo é investigar quanto da estrutura original pode ser recuperada, validada e convertida para formatos que continuem úteis depois da extração.
@@ -201,18 +192,11 @@ Extensões reconhecidas:
 
 ### 2. Document Intelligence
 
-```text
-Documento
-   ↓
-Parsing / renderização
-   ↓
-OCR híbrido e pré-processamento
-   ↓
-Layout, tabelas, regiões e ordem de leitura
-   ↓
-Grafo visual: nós, conectores, fases e lanes
-   ↓
-Markdown · JSON · chunks · manifesto · render
+```mermaid
+flowchart TB
+    a["Documento"] --> b["Parsing / renderização"] --> c["OCR híbrido e pré-processamento"]
+    c --> d["Layout, tabelas, regiões<br/>e ordem de leitura"] --> e["Grafo visual: nós, conectores,<br/>fases e lanes"]
+    e --> f["Markdown · JSON · chunks<br/>· manifesto · render"]
 ```
 
 - **`ocr_core` (v4):** motor reutilizável por import. Roteia pelo conteúdo (magic bytes): PDF com camada de texto via PyMuPDF (blocos com bbox em pt), páginas escaneadas e imagens via Tesseract (linhas com bbox e confiança do próprio motor), DOCX/PPTX e layout profundo via Docling. Toda falha vira `reason_code`; **nenhum texto substituto é gerado** e documento `FAILED` não produz chunks.
@@ -223,38 +207,32 @@ Markdown · JSON · chunks · manifesto · render
 
 ### 3. Audio Intelligence
 
-```text
-Arquivo local ou URL
-   ↓
-yt-dlp / FFmpeg
-   ↓
-WAV temporário
-   ↓
-faster-whisper + CTranslate2
-   ↓
-VAD + batch quando disponível
-   ↓
-TXT · SRT · VTT · JSON · XLSX · HTML
+```mermaid
+flowchart LR
+    a["Arquivo local ou URL"] --> b["yt-dlp / FFmpeg"] --> c["WAV temporário"]
+    c --> d["faster-whisper + CTranslate2"] --> e["VAD + batch quando disponível"]
+    e --> f["TXT · SRT · VTT · JSON · XLSX · HTML"]
 ```
 
 O motor escolhe CUDA com float16 quando uma GPU compatível está disponível e usa CPU com int8 como fallback. O cache SQLite diferencia conteúdo por hash e evita transcrições idênticas, salvo quando a execução usa a opção de ignorar cache.
 
 **Áudio ruidoso (v4).** Para gravações de celular em sala (fala distante, várias pessoas, ventilação), o `extrator_audio_v4.py` acrescenta uma etapa de processamento digital de sinais antes do reconhecimento e uma de verificação depois:
 
-```text
-Diagnóstico DSP (RMS por segundo em dBFS, SNR estimado, crest factor, PSD piso × fala por banda, picos tonais)
-   ↓
-Tratamento FFmpeg "voz": passa-alta 100 Hz → compressor 4:1 → limitador
-   ↓
-faster-whisper large-v3 com decodificação anti-alucinação
-(sem condicionar no texto anterior, fallback de temperatura, limiar de compressão, VAD calibrado)
-   ↓
-Confiança por palavra + detector de repetição/caixa-alta → trechos duvidosos marcados com [?]
-   ↓
-2ª passada só nas regiões duvidosas a partir de cadeias alternativas (fica a de maior confiança)
-   ↓
-TXT com tempo · TXT corrido · SRT · VTT · JSON (com palavras) · XLSX com confiança
+```mermaid
+flowchart TB
+    a["Diagnóstico DSP"] --> b["Tratamento FFmpeg voz"] --> c["faster-whisper large-v3<br/>anti-alucinação"]
+    c --> d["Confiança por palavra<br/>e trechos com [?]"] --> e["2ª passada nas<br/>regiões duvidosas"]
+    e --> f["Saídas com confiança"]
 ```
+
+| Etapa | Detalhe |
+|---|---|
+| Diagnóstico DSP | RMS por segundo em dBFS, SNR estimado, crest factor, PSD piso × fala por banda, picos tonais |
+| Tratamento FFmpeg "voz" | passa-alta 100 Hz → compressor 4:1 → limitador |
+| faster-whisper large-v3 | decodificação anti-alucinação: sem condicionar no texto anterior, fallback de temperatura, limiar de compressão, VAD calibrado |
+| Confiança | confiança por palavra + detector de repetição/caixa-alta → trechos duvidosos marcados com `[?]` |
+| 2ª passada | só nas regiões duvidosas, a partir de cadeias alternativas (fica a de maior confiança) |
+| Saídas | TXT com tempo · TXT corrido · SRT · VTT · JSON (com palavras) · XLSX com confiança |
 
 O compressor ajuda porque o Whisper limita o espectrograma a 8 dB abaixo do pico de cada janela de 30 s: um transiente forte "apaga" a fala baixa da mesma janela. Na gravação usada para calibrar, a redução de ruído espectral (`afftdn`) e a normalização dinâmica agressiva (`dynaudnorm`) **pioraram** o reconhecimento e ficaram só como opções de comparação.
 
@@ -518,7 +496,7 @@ Fonte: [`benchmarks/whisper_v1/RELATORIO.md`](benchmarks/whisper_v1/RELATORIO.md
 ## 🖼️ Evidências
 
 <p align="center">
-  <a href="benchmarks/whisper_v1/benchmark_whisper_v1.png"><img src="benchmarks/whisper_v1/benchmark_whisper_v1.png" width="820" alt="Benchmark Whisper v1"></a>
+  <a href="benchmarks/whisper_v1/benchmark_whisper_v1.png"><img src="benchmarks/whisper_v1/benchmark_whisper_v1.png" width="100%" alt="Benchmark Whisper v1"></a>
   <br><sub>Benchmark Whisper v1 em áudio sintético com texto-verdade conhecido: WER, RTF e pico de VRAM por modelo e dispositivo. RTF, latência e VRAM são provisórios (carga externa alta); WER/CER são válidos. Dados em <code>benchmarks/whisper_v1/</code>.</sub>
 </p>
 
