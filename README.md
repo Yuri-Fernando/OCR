@@ -92,35 +92,19 @@ O foco não é somente reconhecer caracteres. O objetivo é investigar quanto da
 
 ## 🏗️ Arquitetura geral
 
-```text
-                         FONTES DE ENTRADA
-       ┌────────────────────────┼────────────────────────┐
-       ▼                        ▼                        ▼
- PDF · DOCX · PPTX        Áudio · Vídeo           URL de mídia
- PNG · JPG · TIFF             local                   web
-       │                        │                        │
-       └───────────────┬────────┴──────────────┬─────────┘
-                       ▼                       │
-             ┌─────────────────────┐           │
-             │ Central Cognitiva   │           │
-             │ tipo · hash · fila  │           │
-             │ SQLite · watcher    │           │
-             └──────────┬──────────┘           │
-                        │                      │
-          ┌─────────────┴─────────────┐        │
-          ▼                           ▼        ▼
- ┌──────────────────┐      ┌──────────────────────────┐
- │ Document pipeline│      │ Multimodal transcription│
- │ Docling / OCR5   │      │ FFmpeg / yt-dlp         │
- │ OpenCV / docflow │      │ faster-whisper / VAD    │
- └─────────┬────────┘      └────────────┬─────────────┘
-           │                            │
-           ▼                            ▼
- Markdown · JSON · chunks       TXT · SRT · VTT · JSON
- manifesto · render             XLSX · HTML interativo
-           │
-           ▼
- Mermaid · draw.io · BPMN · PPTX · DOCX · SVG · PNG
+```mermaid
+flowchart TB
+    subgraph SRC["Fontes de entrada"]
+        direction LR
+        DOC["PDF · DOCX · PPTX<br/>PNG · JPG · TIFF"] ~~~ AV["Áudio · vídeo local"] ~~~ URL["URL de mídia web"]
+    end
+    DOC & AV --> CC["Central Cognitiva<br/>tipo · hash · fila · SQLite · watcher"]
+    CC --> DP["Document pipeline<br/>Docling · OCR5 · OpenCV · docflow"]
+    CC --> MT["Multimodal transcription<br/>FFmpeg · yt-dlp · faster-whisper · VAD"]
+    URL --> MT
+    DP --> DO["Markdown · JSON · chunks<br/>manifesto · render"]
+    MT --> MO["TXT · SRT · VTT · JSON<br/>XLSX · HTML interativo"]
+    DO --> DG["Mermaid · draw.io · BPMN<br/>PPTX · DOCX · SVG · PNG"]
 ```
 
 ### Princípios de projeto
@@ -842,7 +826,7 @@ OCR/
 │   ├── run_ocr4_superocr.py
 │   ├── gerar_ocr5_notebook.py
 │   └── gerar_*.py
-├── src/ocr_core/              (motor documental: extract, adapters, schema, chunking, CLI)
+├── src/ocr_core/              (motor documental: extract, schema, chunking, CLI)
 ├── schemas/
 │   └── document_result.schema.json
 ├── docs/
