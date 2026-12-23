@@ -81,9 +81,17 @@ As gerações continuam lado a lado para preservar experimentos reproduzíveis e
 
 ```mermaid
 flowchart TB
-    a["Aquisição local"] --> b["OCR / Speech-to-Text"] --> c["Layout, regiões e relações"]
-    c --> d["Representação intermediária estruturada"] --> e["Métricas e validação"]
-    e --> f["Exportação / reconstrução / RAG"] --> g["Automação de workflows e agentes de IA"]
+    subgraph R1[" "]
+        direction LR
+        a["Aquisição local"] --> b["OCR / Speech-to-Text"] --> c["Layout, regiões e relações"] --> d["Representação intermediária estruturada"]
+    end
+    subgraph R2[" "]
+        direction LR
+        e["Métricas e validação"] --> f["Exportação / reconstrução / RAG"] --> g["Automação de workflows e agentes de IA"]
+    end
+    R1 --> R2
+    style R1 fill:none,stroke:none
+    style R2 fill:none,stroke:none
 ```
 
 O foco não é somente reconhecer caracteres. O objetivo é investigar quanto da estrutura original pode ser recuperada, validada e convertida para formatos que continuem úteis depois da extração.
@@ -93,11 +101,10 @@ O foco não é somente reconhecer caracteres. O objetivo é investigar quanto da
 ## 🏗️ Arquitetura geral
 
 ```mermaid
-flowchart TB
-    subgraph SRC["Fontes de entrada"]
-        direction LR
-        DOC["PDF · DOCX · PPTX<br/>PNG · JPG · TIFF"] ~~~ AV["Áudio · vídeo local"] ~~~ URL["URL de mídia web"]
-    end
+flowchart LR
+    DOC["PDF · DOCX · PPTX<br/>PNG · JPG · TIFF"]
+    AV["Áudio · vídeo local"]
+    URL["URL de mídia web"]
     DOC & AV --> CC["Central Cognitiva<br/>tipo · hash · fila · SQLite · watcher"]
     CC --> DP["Document pipeline<br/>Docling · OCR5 · OpenCV · docflow"]
     CC --> MT["Multimodal transcription<br/>FFmpeg · yt-dlp · faster-whisper · VAD"]
@@ -177,10 +184,8 @@ Extensões reconhecidas:
 ### 2. Document Intelligence
 
 ```mermaid
-flowchart TB
-    a["Documento"] --> b["Parsing / renderização"] --> c["OCR híbrido e pré-processamento"]
-    c --> d["Layout, tabelas, regiões<br/>e ordem de leitura"] --> e["Grafo visual: nós, conectores,<br/>fases e lanes"]
-    e --> f["Markdown · JSON · chunks<br/>· manifesto · render"]
+flowchart LR
+    a["Documento"] --> b["Parsing / renderização"] --> c["OCR híbrido e pré-processamento"] --> d["Layout, tabelas, regiões<br/>e ordem de leitura"] --> e["Grafo visual: nós, conectores,<br/>fases e lanes"] --> f["Markdown · JSON · chunks<br/>· manifesto · render"]
 ```
 
 - **`ocr_core` (v4):** motor reutilizável por import. Roteia pelo conteúdo (magic bytes): PDF com camada de texto via PyMuPDF (blocos com bbox em pt), páginas escaneadas e imagens via Tesseract (linhas com bbox e confiança do próprio motor), DOCX/PPTX e layout profundo via Docling. Toda falha vira `reason_code`; **nenhum texto substituto é gerado** e documento `FAILED` não produz chunks.
@@ -203,7 +208,7 @@ O motor escolhe CUDA com float16 quando uma GPU compatível está disponível e 
 **Áudio ruidoso (v4).** Para gravações de celular em sala (fala distante, várias pessoas, ventilação), o `extrator_audio_v4.py` acrescenta uma etapa de processamento digital de sinais antes do reconhecimento e uma de verificação depois:
 
 ```mermaid
-flowchart TB
+flowchart LR
     a["Diagnóstico DSP"] --> b["Tratamento FFmpeg voz"] --> c["faster-whisper large-v3<br/>anti-alucinação"]
     c --> d["Confiança por palavra<br/>e trechos com [?]"] --> e["2ª passada nas<br/>regiões duvidosas"]
     e --> f["Saídas com confiança"]
@@ -792,69 +797,27 @@ Para manter o monitoramento ativo, retire --run-once. O pacote watchdog ativa ev
 
 ```text
 OCR/
-├── notebooks/
-│   ├── OCR Document/
-│   │   ├── Docling_DocumentIntelligence_v3.ipynb
-│   │   ├── OCR5_DocumentIntelligence_Profissional_v2.ipynb
-│   │   ├── OCR5_DocumentIntelligence_Profissional.ipynb
-│   │   ├── OCR4_SuperOCR_Profissional.ipynb
-│   │   ├── OCR3_Pipeline_Profissional.ipynb
-│   │   └── DocContextEngine.ipynb
-│   └── OCR Audio/
-│       ├── Extrator_Audio_Video_Internet_v3.ipynb
-│       ├── Laboratorio_Audio_v5.ipynb
-│       ├── Laboratorio_Audio_v5_MATLAB.ipynb
-│       ├── Laboratorio_Audio_v5_Octave.ipynb
-│       ├── Extrator_Audio_Profissional_v4.ipynb
-│       ├── Extrator_Audio_Profissional_v3.ipynb
-│       ├── Extrator_Audio_Profissional_v2.ipynb
-│       ├── Extrator_Audio_Profissional.ipynb
-│       └── Extrator_OCR_Profissional.ipynb
+├── src/ocr_core/           # motor documental: extract, schema, chunking, CLI
 ├── scripts/
-│   ├── central_cognitiva_v4.py
-│   ├── docling_pipeline_v4.py
-│   ├── central_cognitiva_v3.py
-│   ├── docling_pipeline_v3.py
-│   ├── extrator_multimodal_v3.py
-│   ├── extrator_audio_v4.py
-│   ├── laboratorio_audio_v5.py
-│   ├── matlab/                 (lab_wdenoise, lab_vmd, lab_wiener_vad)
-│   ├── octave/                 (lab_octave_wiener, lab_octave_wavelet)
-│   ├── manifest_to_diagram.py
-│   ├── docflow.py
-│   ├── run_ocr3_backtest.py
-│   ├── run_ocr4_superocr.py
-│   ├── gerar_ocr5_notebook.py
-│   └── gerar_*.py
-├── src/ocr_core/              (motor documental: extract, schema, chunking, CLI)
-├── schemas/
-│   └── document_result.schema.json
-├── docs/
-│   ├── AUDIT_VERIFIED.md
-│   └── adr/                    (0001 motor reutilizável, 0002 local × nuvem)
-├── tests/
-│   ├── test_ocr_core.py
-│   ├── test_central_cognitiva_v4.py
-│   ├── test_docling_pipeline_v4.py
-│   ├── test_v3_components.py
-│   ├── test_compressor_video_v1.py
-│   ├── test_extrator_audio_v4.py
-│   └── test_laboratorio_audio_v5.py
-├── pyproject.toml              (pacote ocr-core)
-├── historico/
-│   ├── README.md
-│   ├── anotacoes_originais/
-│   └── snapshots/
-├── ffmpeg_bin/
-├── poppler_bin/
-├── CHANGELOG.md
-├── HISTORICO.md
-├── PAINEL_MESTRE.md
-├── ROADMAP.md
-└── README.md
+│   ├── central_cognitiva_v*.py  # watcher, fila e idempotência (v4 é a atual)
+│   ├── docling_pipeline_v*.py   # CLI documental (v4 usa o ocr_core)
+│   ├── extrator_*.py · laboratorio_audio_v5.py  # áudio, vídeo e tratamento de sinal
+│   ├── matlab/ · octave/   # wavelet, VMD e Wiener
+│   └── docflow.py · manifest_to_diagram.py · run_*.py · gerar_*.py
+├── notebooks/
+│   ├── OCR Document/       # 6 notebooks: OCR3 a OCR5, Docling, DocContextEngine
+│   ├── OCR Audio/          # extratores v1 a v4 e laboratório v5
+│   └── OCR Video/          # Compressor_Video_v1.ipynb
+├── schemas/                # document_result.schema.json
+├── benchmarks/whisper_v1/  # relatório, resultados e texto de referência
+├── tests/                  # ocr_core, central, docling, áudio e vídeo
+├── docs/                   # AUDIT_VERIFIED.md · adr/ (0001 motor, 0002 local × nuvem)
+├── historico/              # anotações originais e snapshots
+├── ffmpeg_bin/ · poppler_bin/  # binários de apoio para Windows
+└── pyproject.toml · PAINEL_MESTRE.md · HISTORICO.md · ROADMAP.md · CHANGELOG.md · LICENSE
 ```
 
-Diretórios de entrada, saída, caches, bancos SQLite, ambientes virtuais, anotações locais e dados pessoais são excluídos pelo .gitignore.
+Não versionado (ver [`.gitignore`](.gitignore)): diretórios de entrada e saída, caches, bancos SQLite, `tessdata/`, ambientes virtuais, `.env`, anotações locais e dados pessoais.
 
 ---
 
