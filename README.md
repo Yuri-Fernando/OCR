@@ -797,23 +797,23 @@ Para manter o monitoramento ativo, retire --run-once. O pacote watchdog ativa ev
 
 ```text
 OCR/
-├── src/ocr_core/           # motor documental: extract, schema, chunking, CLI
+├── src/ocr_core/                # motor documental: extract, schema, chunking, CLI
 ├── scripts/
 │   ├── central_cognitiva_v*.py  # watcher, fila e idempotência (v4 é a atual)
 │   ├── docling_pipeline_v*.py   # CLI documental (v4 usa o ocr_core)
 │   ├── extrator_*.py · laboratorio_audio_v5.py  # áudio, vídeo e tratamento de sinal
-│   ├── matlab/ · octave/   # wavelet, VMD e Wiener
+│   ├── matlab/ · octave/        # wavelet, VMD e Wiener
 │   └── docflow.py · manifest_to_diagram.py · run_*.py · gerar_*.py
 ├── notebooks/
-│   ├── OCR Document/       # 6 notebooks: OCR3 a OCR5, Docling, DocContextEngine
-│   ├── OCR Audio/          # extratores v1 a v4 e laboratório v5
-│   └── OCR Video/          # Compressor_Video_v1.ipynb
-├── schemas/                # document_result.schema.json
-├── benchmarks/whisper_v1/  # relatório, resultados e texto de referência
-├── tests/                  # ocr_core, central, docling, áudio e vídeo
-├── docs/                   # AUDIT_VERIFIED.md · adr/ (0001 motor, 0002 local × nuvem)
-├── historico/              # anotações originais e snapshots
-├── ffmpeg_bin/ · poppler_bin/  # binários de apoio para Windows
+│   ├── OCR Document/            # 6 notebooks: OCR3 a OCR5, Docling, DocContextEngine
+│   ├── OCR Audio/               # extratores v1 a v4 e laboratório v5
+│   └── OCR Video/               # Compressor_Video_v1.ipynb
+├── schemas/                     # document_result.schema.json
+├── benchmarks/whisper_v1/       # relatório, resultados e texto de referência
+├── tests/                       # ocr_core, central, docling, áudio e vídeo
+├── docs/                        # AUDIT_VERIFIED.md · adr/ (0001 motor, 0002 local × nuvem)
+├── historico/                   # anotações originais e snapshots
+├── ffmpeg_bin/ · poppler_bin/   # binários de apoio para Windows
 └── pyproject.toml · PAINEL_MESTRE.md · HISTORICO.md · ROADMAP.md · CHANGELOG.md · LICENSE
 ```
 
